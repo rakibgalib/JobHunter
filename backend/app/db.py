@@ -1,0 +1,110 @@
+import os
+from datetime import datetime, timezone
+from pathlib import Path
+
+from sqlalchemy import JSON, ForeignKey, create_engine
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
+
+DEFAULT_URL = f"sqlite:///{Path(__file__).resolve().parent.parent / 'data' / 'portal.db'}"
+
+
+def utcnow() -> datetime:
+    # SQLite drops timezone info, so store naive UTC everywhere.
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class Search(Base):
+    __tablename__ = "saved_searches"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str]
+    filters: Mapped[dict] = mapped_column(JSON)
+    interval_hours: Mapped[int] = mapped_column(default=0)  # 0 = manual only
+    last_run_at: Mapped[datetime | None]
+
+
+class Job(Base):
+    __tablename__ = "jobs"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(unique=True)  # "<site>:<site job id or url>"
+    site: Mapped[str]
+    title: Mapped[str]
+    company: Mapped[str]
+    location: Mapped[str]
+    url: Mapped[str]
+    description: Mapped[str]
+    job_type: Mapped[str]  # comma separated, "" when the site does not say
+    is_remote: Mapped[bool]
+    salary_min: Mapped[float | None]  # annualised
+    salary_max: Mapped[float | None]
+    currency: Mapped[str]
+    visa: Mapped[str]  # yes | no | unknown
+    date_posted: Mapped[str]  # ISO date or ""
+    status: Mapped[str] = mapped_column(default="new")
+    first_seen_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class Match(Base):
+    __tablename__ = "matches"
+    search_id: Mapped[int] = mapped_column(
+        ForeignKey("saved_searches.id", ondelete="CASCADE"), primary_key=True
+    )
+    job_id: Mapped[int] = mapped_column(ForeignKey("jobs.id", ondelete="CASCADE"), primary_key=True)
+
+
+class Run(Base):
+    __tablename__ = "search_runs"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    search_id: Mapped[int] = mapped_column(ForeignKey("saved_searches.id", ondelete="CASCADE"))
+    started_at: Mapped[datetime] = mapped_column(default=utcnow)
+    finished_at: Mapped[datetime | None]
+    found: Mapped[int] = mapped_column(default=0)
+    added: Mapped[int] = mapped_column(default=0)
+    messages: Mapped[list] = mapped_column(JSON, default=list)
+
+
+class AIScore(Base):
+    __tablename__ = "ai_scores"
+    job_id: Mapped[int] = mapped_column(ForeignKey("jobs.id", ondelete="CASCADE"), primary_key=True)
+    profile_hash: Mapped[str]  # a score is ignored once the profile changes
+    score: Mapped[int]
+    reason: Mapped[str]
+
+
+class Company(Base):
+    __tablename__ = "companies"
+    slug: Mapped[str] = mapped_column(primary_key=True)
+    title: Mapped[str]
+    website: Mapped[str]
+    careers_url: Mapped[str]
+    region: Mapped[str]
+    remote_policy: Mapped[str]
+    size: Mapped[str]
+    technologies: Mapped[list] = mapped_column(JSON)
+    board: Mapped[str] = mapped_column(default="")  # "greenhouse:acme" once found
+    following: Mapped[bool] = mapped_column(default=False)
+    checked_at: Mapped[datetime | None]
+    result: Mapped[str] = mapped_column(default="")
+
+
+class PendingAlert(Base):
+    __tablename__ = "pending_alerts"
+    job_id: Mapped[int] = mapped_column(ForeignKey("jobs.id", ondelete="CASCADE"), primary_key=True)
+
+
+class ProfileRow(Base):
+    __tablename__ = "profile"
+    id: Mapped[int] = mapped_column(primary_key=True)  # always 1: single user
+    data: Mapped[dict] = mapped_column(JSON)
+
+
+def make_session_factory(url: str | None = None):
+    url = url or os.environ.get("PORTAL_DB_URL", DEFAULT_URL)
+    if url == DEFAULT_URL:
+        Path(url.removeprefix("sqlite:///")).parent.mkdir(parents=True, exist_ok=True)
+    engine = create_engine(url, connect_args={"check_same_thread": False})
+    Base.metadata.create_all(engine)
+    return sessionmaker(engine, expire_on_commit=False)

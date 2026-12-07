@@ -1,0 +1,212 @@
+import { useCallback, useEffect, useState } from 'react'
+import { api } from './api.js'
+
+const SITES = ['indeed', 'linkedin', 'glassdoor', 'zip_recruiter', 'bdjobs', 'naukri', 'bayt', 'seek', 'hellowork']
+const TYPES = ['fulltime', 'parttime', 'contract', 'internship', 'temporary']
+const LISTS = ['search_terms', 'include_keywords', 'exclude_keywords', 'exclude_companies']
+
+const EMPTY = {
+  name: '', interval_hours: 0, search_terms: '', sites: ['indeed', 'linkedin'], country: 'usa', location: '',
+  distance: 50, job_types: [], remote_only: false, hours_old: 72, results_wanted: 20, include_keywords: '',
+  exclude_keywords: '', exclude_companies: '', min_salary: '', salary_currency: 'USD', hide_no_salary: false,
+  visa_only: false,
+}
+
+const toForm = (search) => ({
+  ...EMPTY,
+  ...search.filters,
+  ...Object.fromEntries(LISTS.map((k) => [k, search.filters[k].join(', ')])),
+  min_salary: search.filters.min_salary ?? '',
+  hours_old: search.filters.hours_old ?? '',
+  name: search.name,
+  interval_hours: search.interval_hours,
+})
+
+const toBody = ({ name, interval_hours, ...filters }) => ({
+  name,
+  interval_hours: Number(interval_hours),
+  filters: {
+    ...filters,
+    ...Object.fromEntries(LISTS.map((k) => [k, filters[k].split(',').map((v) => v.trim()).filter(Boolean)])),
+    min_salary: filters.min_salary === '' ? null : Number(filters.min_salary),
+    hours_old: filters.hours_old === '' ? null : Number(filters.hours_old),
+    distance: Number(filters.distance),
+    results_wanted: Number(filters.results_wanted),
+  },
+})
+
+const running = (s) => s.last_run && !s.last_run.finished_at
+
+export default function Searches({ showJobs, newTerm }) {
+  const [searches, setSearches] = useState(null)
+  const [form, setForm] = useState(newTerm ? { ...EMPTY, name: newTerm, search_terms: newTerm } : EMPTY)
+  const [editing, setEditing] = useState(null)
+  const [starting, setStarting] = useState([])
+  const [error, setError] = useState('')
+  const [alerts, setAlerts] = useState(null)
+  const [alertMessage, setAlertMessage] = useState('')
+
+  const load = useCallback(
+    () => api('/searches').then(setSearches).catch((e) => setError(e.message)),
+    [],
+  )
+  useEffect(() => {
+    api('/alerts').then(setAlerts).catch((e) => setError(e.message))
+  }, [])
+  const testAlert = () => {
+    setAlertMessage('Sending…')
+    api('/alerts/test', 'POST')
+      .then(() => setAlertMessage('Test message sent. Check Telegram.'))
+      .catch((e) => setAlertMessage(e.message))
+  }
+
+  useEffect(() => {
+    load()
+    const timer = setInterval(load, 5000)
+    return () => clearInterval(timer)
+  }, [load])
+
+  const act = async (work) => {
+    setError('')
+    try {
+      await work()
+      await load()
+    } catch (e) {
+      setError(e.message)
+    }
+  }
+
+  const reset = () => {
+    setEditing(null)
+    setForm(EMPTY)
+  }
+
+  const save = (event) => {
+    event.preventDefault()
+    act(async () => {
+      await api(editing ? `/searches/${editing}` : '/searches', editing ? 'PUT' : 'POST', toBody(form))
+      reset()
+    })
+  }
+
+  const run = (search) => {
+    setStarting((ids) => [...ids, search.id])
+    act(() => api(`/searches/${search.id}/run`, 'POST')).finally(() =>
+      setTimeout(() => setStarting((ids) => ids.filter((id) => id !== search.id)), 5000),
+    )
+  }
+
+  const remove = (search) => {
+    if (window.confirm(`Delete the search "${search.name}"? Jobs already found stay in your list.`)) {
+      act(() => api(`/searches/${search.id}`, 'DELETE'))
+      if (editing === search.id) reset()
+    }
+  }
+
+  const field = (name, label, props = {}) => (
+    <label>
+      {label}
+      <input value={form[name]} onChange={(e) => setForm({ ...form, [name]: e.target.value })} {...props} />
+    </label>
+  )
+  const checkbox = (name, label) => (
+    <label className="check">
+      <input type="checkbox" checked={form[name]} onChange={(e) => setForm({ ...form, [name]: e.target.checked })} /> {label}
+    </label>
+  )
+  const group = (name, legend, options) => (
+    <fieldset>
+      <legend>{legend}</legend>
+      {options.map((option) => (
+        <label className="check" key={option}>
+          <input
+            type="checkbox"
+            checked={form[name].includes(option)}
+            onChange={(e) =>
+              setForm({ ...form, [name]: e.target.checked ? [...form[name], option] : form[name].filter((v) => v !== option) })
+            }
+          />{' '}
+          {option}
+        </label>
+      ))}
+    </fieldset>
+  )
+
+  return (
+    <section>
+      {error && <p className="error" role="alert">{error}</p>}
+      {alerts && (
+        <div className="toolbar">
+          <span>
+            {alerts.configured
+              ? `Telegram alerts are on for new jobs (at ${alerts.min_score}% fit or more once you have a profile).`
+              : 'Telegram alerts are off. See the README to turn them on.'}
+          </span>
+          {alerts.configured && <button onClick={testAlert}>Send test message</button>}
+          <span role="status">{alertMessage}</span>
+        </div>
+      )}
+      {searches?.length === 0 && <p>No searches yet. Create your first one below.</p>}
+      <ul className="cards">
+        {searches?.map((s) => {
+          const busy = running(s) || starting.includes(s.id)
+          return (
+            <li key={s.id}>
+              <div className="row">
+                <div>
+                  <strong>{s.name}</strong>
+                  <p>{s.filters.search_terms.join(', ')} · {s.filters.country} · {s.interval_hours ? `every ${s.interval_hours} h` : 'manual'}</p>
+                  <p className="meta">
+                    {busy ? 'Running… this can take a few minutes.' : s.last_run ? `Last run found ${s.last_run.found}, added ${s.last_run.added} new.` : 'Not run yet.'}
+                  </p>
+                  {s.last_run?.messages.map((m) => <p className="warning" key={m}>{m}</p>)}
+                </div>
+                <div className="actions">
+                  <button disabled={busy} onClick={() => run(s)}>Run now</button>
+                  <button onClick={() => showJobs(s.id)}>View jobs</button>
+                  <button onClick={() => { setEditing(s.id); setForm(toForm(s)) }}>Edit</button>
+                  <button onClick={() => remove(s)}>Delete</button>
+                </div>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+
+      <form onSubmit={save}>
+        <h2>{editing ? 'Edit search' : 'New search'}</h2>
+        <div className="grid">
+          {field('name', 'Name', { required: true, maxLength: 80 })}
+          {field('search_terms', 'Job titles (comma separated)', { required: true, placeholder: 'python developer, backend engineer' })}
+          {field('country', 'Country', { required: true, placeholder: 'usa, uk, bangladesh, germany' })}
+          {field('location', 'City or area (optional)')}
+          {field('distance', 'Distance (miles)', { type: 'number', min: 0, max: 500 })}
+          {field('hours_old', 'Posted within (hours)', { type: 'number', min: 1 })}
+          {field('results_wanted', 'Results per site and title', { type: 'number', min: 1, max: 100 })}
+          {field('include_keywords', 'Must mention any of')}
+          {field('exclude_keywords', 'Must not mention')}
+          {field('exclude_companies', 'Skip these companies')}
+          {field('min_salary', 'Minimum yearly pay', { type: 'number', min: 0 })}
+          {field('salary_currency', 'Pay currency', { maxLength: 3 })}
+          <label>
+            Run automatically
+            <select value={form.interval_hours} onChange={(e) => setForm({ ...form, interval_hours: e.target.value })}>
+              <option value="0">No, only when I click</option>
+              {[6, 12, 24, 48, 168].map((h) => <option key={h} value={h}>Every {h} hours</option>)}
+            </select>
+          </label>
+        </div>
+        {group('sites', 'Sites', SITES)}
+        {group('job_types', 'Job types (none ticked means all)', TYPES)}
+        <fieldset>
+          <legend>Options</legend>
+          {checkbox('remote_only', 'Remote only')}
+          {checkbox('hide_no_salary', 'Hide jobs with no pay listed')}
+          {checkbox('visa_only', 'Only jobs mentioning visa or relocation support')}
+        </fieldset>
+        <button type="submit" className="primary">{editing ? 'Save changes' : 'Create search'}</button>
+        {editing && <button type="button" onClick={reset}>Cancel</button>}
+      </form>
+    </section>
+  )
+}

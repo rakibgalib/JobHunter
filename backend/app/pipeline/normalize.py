@@ -1,0 +1,60 @@
+import re
+from datetime import date
+
+ANNUAL_FACTOR = {"yearly": 1, "monthly": 12, "weekly": 52, "daily": 260, "hourly": 2080}
+
+VISA_NO = re.compile(
+    r"(no|not|unable to|cannot|can't|won't|will not|do(es)? not)\s+(\w+\s+){0,3}"
+    r"(sponsor|sponsorship|visa)|without (visa )?sponsorship",
+    re.I,
+)
+VISA_YES = re.compile(
+    r"visa sponsorship|sponsor(s|ing)? (your |a |work )?visas?|relocation (package|support|assistance)",
+    re.I,
+)
+
+
+def _value(row: dict, name: str):
+    value = row.get(name)
+    # pandas marks missing cells with NaN, which is the only value unequal to itself
+    if value is None or (isinstance(value, float) and value != value):
+        return None
+    return value
+
+
+def visa_flag(text: str) -> str:
+    if VISA_NO.search(text):
+        return "no"
+    if VISA_YES.search(text):
+        return "yes"
+    return "unknown"
+
+
+def normalize(row: dict) -> dict | None:
+    """Turn one JobSpy row into Job columns. Returns None if it is unusable."""
+    title, url = _value(row, "title"), _value(row, "job_url")
+    if not title or not url:
+        return None
+    site = str(_value(row, "site") or "unknown")
+    location = str(_value(row, "location") or "")
+    description = str(_value(row, "description") or "")
+    posted = _value(row, "date_posted")
+    factor = ANNUAL_FACTOR.get(str(_value(row, "interval") or ""))
+    low, high = _value(row, "min_amount"), _value(row, "max_amount")
+    remote_text = f"{title} {location} {_value(row, 'work_from_home_type') or ''}"
+    return {
+        "key": f"{site}:{_value(row, 'id') or url}",
+        "site": site,
+        "title": str(title).strip(),
+        "company": str(_value(row, "company") or "").strip(),
+        "location": location,
+        "url": str(url),
+        "description": description,
+        "job_type": str(_value(row, "job_type") or "").replace(" ", ""),
+        "is_remote": bool(_value(row, "is_remote")) or "remote" in remote_text.lower(),
+        "salary_min": float(low) * factor if low is not None and factor else None,
+        "salary_max": float(high) * factor if high is not None and factor else None,
+        "currency": str(_value(row, "currency") or ""),
+        "visa": visa_flag(description),
+        "date_posted": posted.isoformat()[:10] if isinstance(posted, date) else str(posted or "")[:10],
+    }
