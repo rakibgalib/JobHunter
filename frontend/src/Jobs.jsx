@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from './api.js'
 
-const STATUSES = ['new', 'saved', 'applied', 'interview', 'offer', 'rejected', 'hidden']
+export const STATUSES = ['new', 'saved', 'applied', 'interview', 'offer', 'rejected', 'hidden']
 const PAGE = 50
 
 const pay = (job) => {

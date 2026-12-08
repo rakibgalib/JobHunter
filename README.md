@@ -36,6 +36,7 @@ After updating the code, reinstall and rebuild once:
 - Telegram alert after each run for new jobs that fit
 - Saved searches with filters, run on demand or every N hours
 - Jobs list with details and application status
+- Tracker page: saved, applied, interview, offer and rejected jobs in one view, with CSV download
 - Duplicate removal, per-site error and warning messages
 
 ## Not built yet

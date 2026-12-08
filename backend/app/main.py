@@ -1,4 +1,6 @@
+import csv
 import hashlib
+import io
 import json
 import threading
 from contextlib import asynccontextmanager
@@ -8,7 +10,7 @@ from typing import Literal
 from urllib.parse import urlsplit
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import delete, func, or_, select
@@ -25,6 +27,18 @@ from .profile.models import Profile
 from .schemas import SearchIn, Status, StatusIn
 
 FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+TRACKED = ("saved", "applied", "interview", "offer", "rejected")
+EXPORT_COLUMNS = (
+    "status", "title", "company", "location", "site", "salary_min", "salary_max",
+    "currency", "date_posted", "url",
+)
+
+
+def _cell(value):
+    # adverts are outside text: stop a spreadsheet from running one as a formula
+    if isinstance(value, str) and value.startswith(("=", "+", "-", "@", "\t", "\r")):
+        return "'" + value
+    return value
 
 
 def _columns(obj, skip=()) -> dict:
@@ -215,6 +229,23 @@ def create_app(session_factory=None, with_scheduler=True) -> FastAPI:
                 session.merge(AIScore(job_id=job_id, profile_hash=version, score=value, reason=reason))
             session.commit()
             return {"scored": len(ratings)}
+
+    @app.get("/api/jobs/export")  # must stay above /api/jobs/{job_id}
+    def export_tracked():
+        with sessions() as session:
+            jobs = session.scalars(
+                select(Job).where(Job.status.in_(TRACKED)).order_by(Job.first_seen_at.desc(), Job.id.desc())
+            ).all()
+        out = io.StringIO()
+        writer = csv.writer(out)
+        writer.writerow(EXPORT_COLUMNS)
+        for job in sorted(jobs, key=lambda j: TRACKED.index(j.status)):
+            writer.writerow([_cell(getattr(job, name)) for name in EXPORT_COLUMNS])
+        return Response(
+            out.getvalue().encode("utf-8-sig"),  # the BOM makes Excel read it as UTF-8
+            media_type="text/csv",
+            headers={"Content-Disposition": 'attachment; filename="tracked-jobs.csv"'},
+        )
 
     @app.get("/api/jobs/{job_id}")
     def get_job(job_id: int):

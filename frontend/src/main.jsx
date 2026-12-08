@@ -5,6 +5,7 @@ import Freelance from './Freelance.jsx'
 import Jobs from './Jobs.jsx'
 import Profile from './Profile.jsx'
 import Searches from './Searches.jsx'
+import Tracker from './Tracker.jsx'
 import './styles.css'
 
 function App() {
@@ -24,7 +25,7 @@ function App() {
       <header>
         <h1>Job Portal</h1>
         <nav>
-          {['jobs', 'searches', 'companies', 'freelance', 'profile'].map((name) => (
+          {['jobs', 'tracker', 'searches', 'companies', 'freelance', 'profile'].map((name) => (
             <button key={name} aria-current={page === name ? 'page' : undefined} onClick={() => { setNewTerm(''); setPage(name) }}>
               {name[0].toUpperCase() + name.slice(1)}
             </button>
@@ -33,6 +34,7 @@ function App() {
       </header>
       <main>
         {page === 'jobs' && <Jobs searchId={searchId} setSearchId={setSearchId} />}
+        {page === 'tracker' && <Tracker />}
         {page === 'searches' && <Searches showJobs={showJobs} newTerm={newTerm} />}
         {page === 'companies' && <Companies />}
         {page === 'freelance' && <Freelance />}
