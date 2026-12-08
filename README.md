@@ -9,6 +9,10 @@ Full plan: [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md).
 
 Then open http://127.0.0.1:8000. Scheduled searches only run while this is running.
 
+To start it automatically when you sign in to Windows (add `-Remove` to undo):
+
+    powershell -ExecutionPolicy Bypass -File autostart.ps1
+
 ## Optional settings
 
 Copy `backend/.env.example` to `backend/.env`, fill in what you want, and restart. `.env` is not committed.
