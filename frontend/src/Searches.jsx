@@ -35,13 +35,10 @@ const toBody = ({ name, interval_hours, ...filters }) => ({
   },
 })
 
-const running = (s) => s.last_run && !s.last_run.finished_at
-
-export default function Searches({ showJobs, newTerm }) {
+export default function Searches({ newTerm }) {
   const [searches, setSearches] = useState(null)
   const [form, setForm] = useState(newTerm ? { ...EMPTY, name: newTerm, search_terms: newTerm } : EMPTY)
   const [editing, setEditing] = useState(null)
-  const [starting, setStarting] = useState([])
   const [error, setError] = useState('')
   const [alerts, setAlerts] = useState(null)
   const [alertMessage, setAlertMessage] = useState('')
@@ -62,7 +59,7 @@ export default function Searches({ showJobs, newTerm }) {
 
   useEffect(() => {
     load()
-    const timer = setInterval(load, 5000)
+    const timer = setInterval(load, 2000)
     return () => clearInterval(timer)
   }, [load])
 
@@ -89,12 +86,7 @@ export default function Searches({ showJobs, newTerm }) {
     })
   }
 
-  const run = (search) => {
-    setStarting((ids) => [...ids, search.id])
-    act(() => api(`/searches/${search.id}/run`, 'POST')).finally(() =>
-      setTimeout(() => setStarting((ids) => ids.filter((id) => id !== search.id)), 5000),
-    )
-  }
+  const run = (search) => act(() => api(`/searches/${search.id}/run`, 'POST'))
 
   const remove = (search) => {
     if (window.confirm(`Delete the search "${search.name}"? Jobs already found stay in your list.`)) {
@@ -149,7 +141,7 @@ export default function Searches({ showJobs, newTerm }) {
       {searches?.length === 0 && <p>No searches yet. Create your first one below.</p>}
       <ul className="cards">
         {searches?.map((s) => {
-          const busy = running(s) || starting.includes(s.id)
+          const busy = s.running
           return (
             <li key={s.id}>
               <div className="row">
@@ -159,12 +151,17 @@ export default function Searches({ showJobs, newTerm }) {
                   <p className="meta">
                     {busy ? 'Running… this can take a few minutes.' : s.last_run ? `Last run found ${s.last_run.found}, added ${s.last_run.added} new.` : 'Not run yet.'}
                   </p>
-                  {s.last_run?.messages.map((m) => <p className="warning" key={m}>{m}</p>)}
+                  {busy && (
+                    <ul className="progress" aria-label="Progress by site">
+                      {Object.entries(s.progress).map(([site, state]) => <li key={site} className={state}>{site}: {state}</li>)}
+                    </ul>
+                  )}
+                  {!busy && s.last_run?.messages.map((m) => <p className="warning" key={m}>{m}</p>)}
                 </div>
                 <div className="actions">
                   <button disabled={busy} onClick={() => run(s)}>Run now</button>
-                  <button onClick={() => showJobs(s.id)}>View jobs</button>
-                  <button onClick={() => { setEditing(s.id); setForm(toForm(s)) }}>Edit</button>
+                  <a className="button" href={`#/jobs?search=${s.id}`}>View jobs</a>
+                  <button onClick={() => { setEditing(s.id); setForm(toForm(s)); document.getElementById('search-form').scrollIntoView() }}>Edit</button>
                   <button onClick={() => remove(s)}>Delete</button>
                 </div>
               </div>
@@ -173,7 +170,7 @@ export default function Searches({ showJobs, newTerm }) {
         })}
       </ul>
 
-      <form onSubmit={save}>
+      <form id="search-form" className="panel" onSubmit={save}>
         <h2>{editing ? 'Edit search' : 'New search'}</h2>
         <div className="grid">
           {field('name', 'Name', { required: true, maxLength: 80 })}

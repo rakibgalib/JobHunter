@@ -4,6 +4,7 @@ from datetime import timedelta
 
 from sqlalchemy import select
 
+from . import personal
 from .companies import service as companies
 from .db import Company, Search, utcnow
 from .pipeline.run import run_search
@@ -39,6 +40,7 @@ def start(session_factory, stop: threading.Event, every_seconds: int = 60) -> th
                     run_search(session_factory, search_id)
                 for slug in due_companies(session_factory):
                     companies.check(session_factory, slug)
+                personal.deliver_due(session_factory)  # after the searches, so it is up to date
             except Exception:
                 log.exception("scheduler pass failed")
             stop.wait(every_seconds)

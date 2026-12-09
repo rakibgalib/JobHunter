@@ -95,6 +95,38 @@ class PendingAlert(Base):
     job_id: Mapped[int] = mapped_column(ForeignKey("jobs.id", ondelete="CASCADE"), primary_key=True)
 
 
+class Approval(Base):
+    """Something the assistant is holding until you decide."""
+    __tablename__ = "approvals"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str]  # question | delete_search
+    text: Mapped[str]
+    data: Mapped[dict] = mapped_column(JSON, default=dict)
+    status: Mapped[str] = mapped_column(default="pending")  # pending | approved | rejected
+    answer: Mapped[str] = mapped_column(default="")
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class SettingsRow(Base):
+    __tablename__ = "settings"
+    id: Mapped[int] = mapped_column(primary_key=True)  # always 1
+    data: Mapped[dict] = mapped_column(JSON)
+
+
+class Memory(Base):
+    __tablename__ = "memories"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    text: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class Briefing(Base):
+    __tablename__ = "briefings"
+    day: Mapped[str] = mapped_column(primary_key=True)  # local date
+    text: Mapped[str]
+    delivery: Mapped[str] = mapped_column(default="")
+
+
 class ProfileRow(Base):
     __tablename__ = "profile"
     id: Mapped[int] = mapped_column(primary_key=True)  # always 1: single user

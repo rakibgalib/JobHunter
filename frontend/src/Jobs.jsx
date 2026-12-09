@@ -1,15 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from './api.js'
+import { Fit, JobDrawer, Tags, pay, web } from './ui.jsx'
 
 export const STATUSES = ['new', 'saved', 'applied', 'interview', 'offer', 'rejected', 'hidden']
 const PAGE = 50
 
-const pay = (job) => {
-  const values = [job.salary_min, job.salary_max].filter(Boolean).map((v) => Math.round(v).toLocaleString())
-  return values.length ? `${job.currency} ${values.join(' – ')} / year` : ''
-}
-
-export default function Jobs({ searchId, setSearchId }) {
+export default function Jobs({ searchId }) {
   const [query, setQuery] = useState({ q: '', status: '', remote: false, sort: 'fit', min_score: 0 })
   const [offset, setOffset] = useState(0)
   const [data, setData] = useState(null)
@@ -18,6 +14,7 @@ export default function Jobs({ searchId, setSearchId }) {
   const [error, setError] = useState('')
   const [scoring, setScoring] = useState(false)
   const [message, setMessage] = useState('')
+  const latest = useRef(0)
 
   const filterParams = useCallback(() => {
     const params = new URLSearchParams()
@@ -34,11 +31,14 @@ export default function Jobs({ searchId, setSearchId }) {
     params.set('offset', offset)
     params.set('sort', query.sort)
     params.set('min_score', query.min_score)
+    const request = ++latest.current // a slow older answer must not replace a newer one
     try {
-      setData(await api(`/jobs?${params}`))
+      const result = await api(`/jobs?${params}`)
+      if (request !== latest.current) return
+      setData(result)
       setError('')
     } catch (e) {
-      setError(e.message)
+      if (request === latest.current) setError(e.message)
     }
   }, [filterParams, query.sort, query.min_score, offset])
 
@@ -52,15 +52,6 @@ export default function Jobs({ searchId, setSearchId }) {
   const change = (patch) => {
     setOffset(0)
     setQuery({ ...query, ...patch })
-  }
-
-  const toggle = async (job) => {
-    if (open?.id === job.id) return setOpen(null)
-    try {
-      setOpen(await api(`/jobs/${job.id}`))
-    } catch (e) {
-      setError(e.message)
-    }
   }
 
   const setStatus = async (job, status) => {
@@ -89,9 +80,9 @@ export default function Jobs({ searchId, setSearchId }) {
 
   return (
     <section>
-      <div className="toolbar">
+      <div className="toolbar panel">
         <input type="search" aria-label="Find in results" placeholder="Title, company or place" value={query.q} onChange={(e) => change({ q: e.target.value })} />
-        <select aria-label="Saved search" value={searchId} onChange={(e) => { setOffset(0); setSearchId(e.target.value) }}>
+        <select aria-label="Saved search" value={searchId} onChange={(e) => { window.location.hash = e.target.value ? `/jobs?search=${e.target.value}` : '/jobs' }}>
           <option value="">All searches</option>
           {searches.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
@@ -129,33 +120,23 @@ export default function Jobs({ searchId, setSearchId }) {
 
       <ul className="cards">
         {data?.items.map((job) => (
-          <li key={job.id}>
-            <div className="row">
-              <div>
-                <button className="title" aria-expanded={open?.id === job.id} onClick={() => toggle(job)}>{job.title}</button>
-                <p>{[job.company, job.location].filter(Boolean).join(' · ')}</p>
-                {job.score !== null && (
-                  <p className="fit">
-                    <strong>{job.score}% fit</strong> ({job.scored_by}) {job.score_reason}
-                  </p>
-                )}
-                <p className="meta">
-                  {[job.site, job.job_type, job.is_remote && 'remote', pay(job), job.visa !== 'unknown' && `visa: ${job.visa}`, job.date_posted]
-                    .filter(Boolean)
-                    .map((tag) => <span key={tag}>{tag}</span>)}
-                </p>
-              </div>
-              <div className="actions">
-                <select aria-label={`Status of ${job.title}`} value={job.status} onChange={(e) => setStatus(job, e.target.value)}>
-                  {STATUSES.map((s) => <option key={s}>{s}</option>)}
-                </select>
-                {/^https?:\/\//i.test(job.url) && <a href={job.url} target="_blank" rel="noreferrer">Open posting</a>}
-              </div>
+          <li key={job.id} className="row">
+            <div>
+              <button className="title" onClick={() => setOpen(job)}>{job.title}</button>
+              <p>{[job.company, job.location].filter(Boolean).join(' · ')}</p>
+              {job.score !== null && <p className="reason"><Fit score={job.score} /> {job.score_reason} <span className="muted">({job.scored_by})</span></p>}
+              <Tags items={[job.site, job.job_type, job.is_remote && 'remote', pay(job), job.visa !== 'unknown' && `visa: ${job.visa}`, job.date_posted]} />
             </div>
-            {open?.id === job.id && <pre>{open.description || 'This site did not provide a description. Open the posting to read it.'}</pre>}
+            <div className="actions">
+              <select aria-label={`Status of ${job.title}`} value={job.status} onChange={(e) => setStatus(job, e.target.value)}>
+                {STATUSES.map((s) => <option key={s}>{s}</option>)}
+              </select>
+              {web(job.url) && <a href={job.url} target="_blank" rel="noreferrer">Open posting<span className="sr-only">: {job.title}</span></a>}
+            </div>
           </li>
         ))}
       </ul>
+      {open && <JobDrawer job={open} onClose={() => setOpen(null)} />}
 
       {data?.total > PAGE && (
         <div className="toolbar">

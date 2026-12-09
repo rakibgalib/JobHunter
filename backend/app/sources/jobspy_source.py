@@ -13,16 +13,20 @@ SINGLE_COUNTRY = {
 }
 
 
-def search(f: Filters, scrape=scrape_jobs, pause=time.sleep):
+def search(f: Filters, scrape=scrape_jobs, pause=time.sleep, report=lambda site, state: None):
     """Return (rows, messages). One failing site never stops the others."""
     rows: list[dict] = []
     messages: list[str] = []
     for site in f.sites:
+        report(site, "waiting")
+    for site in f.sites:
         allowed = SINGLE_COUNTRY.get(site)
         if allowed and f.country.lower() not in allowed:
             messages.append(f"{site}: skipped, it does not cover {f.country}")
+            report(site, "skipped")
             continue
         failed = False
+        report(site, "searching")
         for term in f.search_terms:
             for job_type in f.job_types or [None]:
                 if failed:
@@ -57,6 +61,7 @@ def search(f: Filters, scrape=scrape_jobs, pause=time.sleep):
                             row["job_type"] = job_type
                     rows.append(row)
                 pause(random.uniform(2, 5))
+        report(site, "failed" if failed else "done")
     return rows, list(dict.fromkeys(messages))
 
 

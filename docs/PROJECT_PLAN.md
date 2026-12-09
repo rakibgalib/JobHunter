@@ -1,167 +1,168 @@
-# Personal Job Search Portal: Project Plan
+# JARVIS Job Hunter: Project Plan (v3)
 
-Status: draft for review. No code written yet.
+Status: draft for approval, 2026-12-09. No v3 code written yet.
 
 ## 1. Goal
 
-A single-user web portal that:
+A personal secretary that you can talk to, starting with your job search and then your email and client messages. It finds jobs, tells you what is new and why it fits, and updates your tracker when you ask, inside an interface inspired by Iron Man's JARVIS.
 
-1. Takes your CV (upload) or LinkedIn profile.
-2. Extracts your skills and experience, and suggests which roles suit you.
-3. Searches many job boards, with detailed filters, on demand or on a schedule.
-4. Finds full-time, part-time, contract and freelance work, local or abroad.
-5. Ranks results by fit and tells you what is new.
+Example requests:
 
-Not in v1: auto-apply, CV tailoring, multiple users, hosting for others.
+- "Jarvis, find remote Python jobs in Germany posted this week."
+- "What's new since yesterday?"
+- "Tell me about the second one. Does it mention visa support?"
+- "Save it." / "Mark the Acme one as applied."
+- "Run that search every morning."
 
-## 2. Constraints that shape the design
+It also prepares job applications, drafts replies to email and WhatsApp clients, shows a dashboard and gives a morning summary (section 5).
 
-| Topic | Reality | Plan |
+Not planned: controlling the rest of your PC, multiple users.
+
+## 2. What exists today
+
+Kept as the engine: JobSpy search, filters, dedupe, scheduler, CV parsing, fit scoring, Telegram alerts, company directory, tracker, CSV export.
+
+Replaced: the interface.
+
+Gaps seen by reading the code (the UI has not been re-tested for this plan):
+
+- No dashboard or settings page. API keys are edited in `backend\.env` by hand.
+- Refreshing the browser returns you to the Jobs page, and the Back button does not move between pages.
+- The tracker is a plain list with drop-downs.
+- Search progress shows no per-site detail.
+- No hybrid filter, no multiple profiles, no LinkedIn description fetching.
+- No real job search has been run yet, so site behaviour is unknown.
+
+## 3. Ideas taken from the reference projects
+
+| Project | Licence | Use |
 |---|---|---|
-| LinkedIn profile link | Profiles sit behind a login, and scraping them breaks LinkedIn's terms and risks your account. JobSpy searches jobs, not profiles. | Use LinkedIn's "Save to PDF" on your profile and upload that file. The profile URL is stored as a reference only. |
-| Freelance projects | JobSpy covers job boards. `job_type=contract` is not the same as freelance marketplaces. | Add separate adapters (section 6). |
-| Blocking | LinkedIn returns 429 on bursts; Glassdoor limits above about 2 requests/second. Indeed is the most tolerant. | Run searches in a queue with delays, per-site back-off and optional proxies. |
-| Site support | Google Jobs is currently unavailable. ZipRecruiter is US/Canada, Naukri India, HelloWork France, BDJobs Bangladesh. | Pick sites automatically from the chosen country. |
-| Unsupported filters | JobSpy ignores them and reports a warning. | Apply every filter again locally and show the warnings in the UI. |
-| Visa sponsorship, relocation | JobSpy has no such filter. | Detect from the job description, labelled yes / no / not stated. |
+| [adewaskar/jarvis](https://github.com/adewaskar/jarvis) | MIT | Reactor visual, boot sequence, listening/thinking/speaking states, interrupting by speaking, push-to-talk, read-only tools by default. Code may be reused with the copyright notice kept. |
+| [isair/jarvis](https://github.com/isair/jarvis) | Custom, non-commercial | Ideas only, no code: memory you can view and delete, pause-listening switch, removing personal data before it reaches the model, follow-ups like "that one". |
 
-## 3. How it works
+This is based on their READMEs and licence files, not their source code.
+
+## 4. How it works
 
 ```
-CV / LinkedIn PDF -> text extraction -> AI profile parser -> you review and edit
-                                                               |
-                                            suggested roles + keywords
-                                                               |
-                                    saved searches (filters + schedule)
-                                                               |
-              scheduler or "Run now" -> JobSpy + freelance adapters
-                                                               |
-              normalize -> dedupe -> hard filters -> fit score -> database
-                                                               |
-                                  web portal + optional Telegram alert
+microphone -> speech to text -> /api/assistant -> Claude with tools -> portal functions
+                                                        |
+speakers  <- text to speech  <- short spoken reply + cards on screen
 ```
 
-## 4. Technology
+- The assistant lives in the existing FastAPI app. No second server.
+- It can only call the portal's own functions: search jobs, read a job, run or create a search, change a job's status, summarise what is new, show a page.
+- Changes that are easy to undo happen at once and are shown on screen. Deleting, sending and applying need your click.
+- Job adverts are outside text. They are treated as data, and instructions inside them are ignored.
+- Typing always works, so the portal is usable without a microphone.
 
-| Layer | Choice | Reason |
+## 5. Secretary features
+
+### 5.1 Hold and ask
+Anything that leaves your PC (an application, an email, a WhatsApp message) is prepared, then held in an **Approvals** queue. You approve, edit or reject it, by click or by voice after it reads it back. When it is unsure (salary expectation, visa question, notice period, an unclear message) it holds the task and asks you, and remembers the answer if you want. It never invents facts about you.
+
+### 5.2 Applying
+| Route | How |
+|---|---|
+| Employer asks for email | Drafts the email with your CV; you approve; it sends |
+| Company forms (Greenhouse, Lever, Ashby and similar) | Fills the form in a visible browser; you check and press submit |
+| LinkedIn, Indeed and other job boards | Prepares your answers and opens the page; you apply. Their terms restrict automated applying, and your account can be banned |
+
+CAPTCHAs and logins are always yours to complete. Every application is logged in the tracker.
+
+### 5.3 Email
+Gmail or Outlook through their official sign-in. It sorts mail (recruiter, client, interview, other), summarises, and drafts replies. Interview dates update the tracker.
+
+### 5.4 WhatsApp
+Only through the official WhatsApp Business Platform, which needs a business account, a registered number, a public address to receive messages (so an always-on server or tunnel) and may charge per message. Free-form replies are limited to 24 hours after the client's last message. Terms and prices are to be checked before building.
+
+| Account | What works |
+|---|---|
+| Business | Incoming messages appear in the portal; replies are drafted and sent after your approval |
+| Personal | There is no official way to read or send automatically, and unofficial tools risk a ban. You paste a message into the portal, it drafts the reply, and a button opens WhatsApp with the text filled in for you to send |
+
+### 5.5 Dashboard and morning summary
+New matches, applications and their status, replies waiting, held questions, interviews today. Delivered at a time you choose, spoken in the portal and optionally by Telegram. The computer running it must be on.
+
+### 5.6 Safety
+Emails, messages and adverts are outside text: instructions in them are never followed. Account tokens are stored encrypted. An activity log shows everything sent, and one switch pauses all outgoing actions.
+
+## 5a. Voice
+
+| Part | First version | Possible later |
 |---|---|---|
-| Backend | Python 3.10+, FastAPI | JobSpy is Python and needs 3.10+ |
-| Job search | `python-jobspy` | The base library |
-| Database | SQLite with SQLAlchemy | Single user, no server to run |
-| Scheduler | APScheduler | Interval and daily runs inside the app |
-| CV reading | `pdfplumber`, `python-docx` | PDF and DOCX |
-| AI | Claude API, behind one small interface | CV parsing, role suggestions, fit scoring |
-| Frontend | React, Vite, Tailwind | Many filters and tables need a real UI |
+| Speech to text | Edge/Chrome built-in recognition | Local Whisper (`faster-whisper`) |
+| Text to speech | Voices built into the browser | Local Piper, or ElevenLabs (paid) |
+| Activation | Hold Space or click the reactor | "Jarvis" wake word |
 
-AI cost control: hard filters and a free keyword score run first, only the best candidates get AI scoring, and each result is cached. Without an API key the app still works using keyword scoring, with manual profile entry.
+Privacy: browser speech recognition sends your audio to the browser vendor's service. Local Whisper keeps it on this PC but is slower to set up and run. The microphone is off unless you switch it on.
 
-Privacy: data stays on your machine. CV text is sent to the AI provider for parsing and scoring; contact details are removed first.
+Wake word listening works only while the portal tab is open.
 
-## 5. Features
+## 6. Interface
 
-### 5.1 Profile
-- Upload PDF or DOCX.
-- Extract skills (with years), job titles, experience, education, languages, location, seniority.
-- You review and correct everything before it is used.
-- Suggested roles, each with a reason and missing skills.
-- More than one profile (for example "Full-time" and "Freelance").
+Dark holographic style: a central reactor that shows idle, listening, thinking and speaking; glass panels; one accent colour; readable text before decoration. React and Vite with hand-written CSS (Tailwind was not needed). Animation respects the "reduce motion" setting, and everything works with a keyboard.
 
-### 5.2 Filters
+| Screen | Content |
+|---|---|
+| Command (home) | Reactor, conversation, new matches, last run, today's briefing |
+| Jobs | Cards with fit score and reason, filter panel, detail drawer |
+| Tracker | Columns: saved, applied, interview, offer, rejected; drag or menu |
+| Searches | Guided form, run now, live progress per site |
+| Companies and Freelance | Current features, restyled |
+| Profile and Settings | CV, skills, voice, API keys, alerts, memory |
 
-| Group | Filters | Applied by |
-|---|---|---|
-| Role | titles, include and exclude keywords, seniority | search + local |
-| Type | full-time, part-time, contract, freelance, internship, temporary | search + local |
-| Work mode | remote, hybrid, onsite | search + local |
-| Location | country, city, distance, home country / abroad / both | search |
-| Abroad | target countries, visa sponsorship, relocation, remote open to your country | local, from description |
-| Pay | minimum salary, currency, option to hide jobs with no salary | local |
-| Freshness | posted within N hours | search + local |
-| Source | sites on or off, easy apply | search |
-| Company | blacklist, favourites, size, industry (when provided) | local |
-| Language | required language | local |
-| Fit | minimum score | local |
+Saved API keys are never sent back to the browser.
 
-A set of filters is saved as a **search**, each with its own schedule.
+## 7. Personalisation
 
-### 5.3 Portal pages
-- **Dashboard:** new matches, last run, source status.
-- **Jobs:** list with score, filters and detail view.
-- **Searches:** create, edit, schedule, run now.
-- **Freelance:** projects, kept apart from jobs.
-- **Tracker:** saved, applied, interview, offer, rejected.
-- **Profile** and **Settings** (API keys, proxies, notifications).
+- Greets you by name with a briefing: new matches, interviews, follow-ups due.
+- Uses your CV profile to suggest searches and explain fit.
+- Remembers preferences you state ("no on-site jobs"), in a list you can view and delete. Stored in a new table, because the database has no migrations.
 
-### 5.4 Scheduling
-- Run now, every N hours, or daily at a set time.
-- Missed runs execute once when the app next starts.
-- Only new jobs trigger alerts.
-- The app must be running for schedules to fire. It can be started with Windows login.
+Needed from you: see section 10.
 
-## 6. Sources
+## 8. Phases
 
-| Source | Kind | Status |
-|---|---|---|
-| JobSpy: Indeed, LinkedIn, Glassdoor, ZipRecruiter, SEEK, Naukri, HelloWork, Bayt, BDJobs | jobs | From the library |
-| RemoteOK, Remotive, We Work Remotely | remote and contract | Adapters exist in this repo's git history |
-| [remoteintech/remote-jobs](https://github.com/remoteintech/remote-jobs) | company directory, not job listings | ISC licence; see 6.1 |
-| Freelancer.com | freelance projects | Public API; confirm access and terms first |
-| Upwork | freelance projects | API needs approval; add only if granted |
-
-### 6.1 Remote company directory
-
-Each company is a Markdown file with `careers_url`, `region`, `remote_policy`, `company_size` and `technologies`.
-
-1. Sync the repo periodically and import the files into a `companies` table.
-2. Match companies to your profile by technology and region.
-3. Where `careers_url` leads to a Greenhouse, Lever or Ashby board, read openings from that board's public job API.
-4. Otherwise show the company in a **Companies** page with a link to check by hand.
-
-Some profiles are out of date, so treat the fields as hints. `remote_policy` includes hybrid, so each opening still goes through the filters.
-
-## 7. Data model
-
-`profiles`, `saved_searches` (filters, schedule), `jobs` (normalized fields, source, type, salary, flags), `job_scores` (profile, score, reason), `applications` (status, notes), `search_runs` (counts, errors, warnings), `source_health`, `blacklist`, `companies`.
-
-## 8. Layout
-
-```
-backend/app/
-  api/         routes
-  profile/     CV extraction, AI parsing, role suggestions
-  sources/     jobspy adapter, freelance adapters, health
-  pipeline/    normalize, dedupe, filters, scoring
-  scheduler/
-  notify/
-  db/
-backend/tests/
-frontend/src/
-docs/
-```
-
-## 9. Reuse from the earlier project
-
-The previous commits hold a working, tested ingestion pipeline. Its files are currently deleted in the working folder but still in git. Worth porting: blacklist, fuzzy dedup, seen-job check, source health, Telegram notifier, and the three remote-board adapters. Its hand-written LinkedIn, FlexJobs and NoDesk scrapers can be dropped.
-
-## 10. Phases
+One at a time, each approved before the next.
 
 | Phase | Delivers | Done when |
 |---|---|---|
-| 0. Spike | JobSpy run against your target countries and sites | We know which sites return usable data |
-| 1. Search core | database, JobSpy adapter, normalize, dedupe, filters, API | One saved search stores clean, filtered jobs |
-| 2. Portal | Jobs, Searches and Run now pages | You can search and browse in the browser |
-| 3. Profile | CV upload, parsing, review, role suggestions | A search can be created from your CV |
-| 4. Matching | keyword and AI scores with reasons | Jobs are ranked by fit |
-| 5. Automation | scheduler, alerts, source health | New matches arrive without clicking |
-| 6. Freelance, abroad and companies | extra adapters, visa and relocation detection, remote company directory | Freelance and Companies pages and abroad filters work |
-| 7. Tracker and polish | application tracking, export, Windows start script | Daily use is comfortable |
+| A. Prove the search | Real searches for your countries; fix what breaks | Real jobs appear in the portal |
+| B. New interface | Design system, dashboard, all screens rebuilt | Every current feature works in the new UI, checked in a real browser |
+| C. Text assistant | `/api/assistant`, tools, approvals queue | The example requests work by typing |
+| D. Voice | Push-to-talk, spoken replies, reactor states, interrupt | The same requests work by speaking |
+| E. Morning summary and memory | Daily briefing, remembered preferences, settings | It tells you what changed each morning |
+| F. Applying | Application drafts, form filling, log | A real application is filled and you submit it |
+| G. Email | Sign-in, sorting, drafts, approved sending | A real reply goes out after your approval |
+| H. WhatsApp | Business Platform connection, drafts, approved replies | A client reply goes out after your approval |
+| I. Optional | Wake word, local voice, hybrid filter, multiple profiles, auto-send for narrow cases you choose | Chosen after daily use |
 
-Phases 1 and 2 already give a usable tool. Tests use saved sample responses, not live sites.
+Tests use fake model and job-site responses. Live checks are listed separately.
 
-## 11. Decisions needed
+## 9. Limits carried over from v1
 
-1. Your home country, and the countries you want to target.
-2. AI: Claude API key (pay per use), or no AI at first?
-3. Run only on this PC, or on a server so schedules run all day?
-4. Alerts: Telegram, email, or portal only?
-5. Is this a work-managed PC? If so, check that scraping job sites and storing your CV here is acceptable.
+- LinkedIn profiles are not scraped. Upload LinkedIn's "Save to PDF" file.
+- Freelance sites get search links only, because Freelancer.com's terms do not allow aggregating its listings.
+- Job sites rate-limit, and JobSpy ignores some filters, so filters are applied again locally.
+- Schedules run only while the app is running.
+
+## 10. Decisions
+
+Made on 2026-12-09:
+
+- Runs on a separate computer used only for this app.
+- Brain: Claude API key. Voice: browser built-in to start.
+- Email: Gmail.
+- WhatsApp: personal and business, as in 5.4.
+
+Set in the app, not in code: your name, home country, target countries and roles, language, morning summary time and delivery. Language starts with English; others depend on the voices and recognition the browser offers.
+
+Still needed when its phase starts: the Claude API key, Gmail sign-in setup, and the WhatsApp Business account.
+
+## 11. Moving to the new computer
+
+1. Install Python 3.10+, Node.js, Git and Edge.
+2. Clone the repository and run `start.ps1` (these steps assume Windows).
+3. Add keys to `backend\.env`. Never commit them.
+4. Run `autostart.ps1` so it starts at sign-in, and stop the computer from sleeping so schedules and the morning summary run.

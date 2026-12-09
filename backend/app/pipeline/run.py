@@ -14,10 +14,21 @@ from .normalize import normalize
 log = logging.getLogger(__name__)
 # one search at a time, to stay under the sites' rate limits
 lock = threading.Lock()
+# searches queued or running now, with the state of each site. Kept in memory,
+# so a run cut off by closing the app does not look "running" for ever.
+progress: dict[int, dict[str, str]] = {}
 
 
 def run_search(session_factory, search_id: int, fetch=None) -> None:
-    fetch = fetch or jobspy_source.search
+    states = progress.setdefault(search_id, {})
+    fetch = fetch or (lambda f: jobspy_source.search(f, report=states.__setitem__))
+    try:
+        _run(session_factory, search_id, fetch)
+    finally:
+        progress.pop(search_id, None)
+
+
+def _run(session_factory, search_id: int, fetch) -> None:
     with lock, session_factory() as session:
         search = session.get(Search, search_id)
         if search is None:

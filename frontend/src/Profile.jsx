@@ -16,7 +16,7 @@ const toBody = (f) => ({
   ...Object.fromEntries(LISTS.map(([k]) => [k, f[k].split('\n').map((v) => v.trim()).filter(Boolean)])),
 })
 
-export default function Profile({ searchFor }) {
+export default function Profile() {
   const [info, setInfo] = useState(null)
   const [form, setForm] = useState(null)
   const [file, setFile] = useState(null)
@@ -120,7 +120,7 @@ export default function Profile({ searchFor }) {
                     <p>{role.reason}</p>
                     {role.missing_skills.length > 0 && <p className="meta">Often also asked for: {role.missing_skills.join(', ')}</p>}
                   </div>
-                  <button onClick={() => searchFor(role.title)}>Create search</button>
+                  <a className="button" href={`#/searches?term=${encodeURIComponent(role.title)}`}>Create search</a>
                 </div>
               </li>
             ))}
