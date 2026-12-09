@@ -44,6 +44,10 @@ export default function Assistant({ onBusy, onChange, voice, sendRef, onReady })
       setLog((l) => [...l, { role: 'assistant', ...turn }])
       setText('')
       voice.speak([turn.reply, turn.error].filter(Boolean).join(' '))
+      if (turn.apply_to) {
+        const job = await api(`/jobs/${turn.apply_to}`)
+        setOpen({ ...job, score: null, applyNow: true })
+      }
       if (turn.page && turn.page !== 'command') window.location.hash = `/${turn.page}`
     } catch (e) {
       setError(e.message)
@@ -163,7 +167,7 @@ export default function Assistant({ onBusy, onChange, voice, sendRef, onReady })
           <button type="submit" className="primary" disabled={busy || !info?.available || !text.trim()}>Send</button>
         </form>
       </div>
-      {open && <JobDrawer job={open} onClose={() => setOpen(null)} />}
+      {open && <JobDrawer key={open.id} job={open} applyNow={open.applyNow} onClose={() => setOpen(null)} />}
     </>
   )
 }

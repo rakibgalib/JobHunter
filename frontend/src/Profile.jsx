@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import ApplicantDetails from './ApplicantDetails.jsx'
 import { api } from './api.js'
 
 const LISTS = [
@@ -145,6 +146,7 @@ export default function Profile() {
           </form>
         </>
       )}
+      <ApplicantDetails />
     </section>
   )
 }

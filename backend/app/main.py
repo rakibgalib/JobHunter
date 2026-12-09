@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 
 from . import notify, personal, scheduler
+from .apply import api as apply_api
 from .assistant import api as assistant_api
 from .companies import api as companies_api
 from .config import load_env
@@ -71,6 +72,7 @@ def create_app(session_factory=None, with_scheduler=True) -> FastAPI:
     app.include_router(companies_api.router(sessions))
     app.include_router(assistant_api.router(sessions))
     app.include_router(personal.router(sessions))
+    app.include_router(apply_api.router(sessions))
 
     @app.get("/api/alerts")
     def alert_settings():

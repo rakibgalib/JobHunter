@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from './api.js'
+import Apply from './Apply.jsx'
 
 export const web = (url) => /^https?:\/\//i.test(url)
 
@@ -38,10 +39,11 @@ export function Tags({ items }) {
 }
 
 /** The full advert in a side panel. The browser handles focus and Escape. */
-export function JobDrawer({ job, onClose, children }) {
+export function JobDrawer({ job, onClose, children, applyNow = false }) {
   const dialog = useRef(null)
   const [full, setFull] = useState(null)
   const [error, setError] = useState('')
+  const [applying, setApplying] = useState(applyNow)
 
   useEffect(() => {
     const node = dialog.current
@@ -68,8 +70,10 @@ export function JobDrawer({ job, onClose, children }) {
       <Tags items={[job.site, job.job_type, job.is_remote && 'remote', pay(job), job.visa !== 'unknown' && `visa: ${job.visa}`, job.date_posted]} />
       <div className="actions">
         {children}
+        {!applying && <button onClick={() => setApplying(true)}>Prepare application</button>}
         {web(job.url) && <a className="button primary" href={job.url} target="_blank" rel="noreferrer">Open posting</a>}
       </div>
+      {applying && <Apply jobId={job.id} />}
       {error && <p className="error" role="alert">{error}</p>}
       {!full && !error && <p role="status">Loading…</p>}
       {full && <pre>{full.description || 'This site did not provide a description. Open the posting to read it.'}</pre>}

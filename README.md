@@ -1,56 +1,72 @@
-# Job Portal
+# JARVIS Job Hunter
 
-Personal job search portal built on [JobSpy](https://github.com/speedyapply/JobSpy).
-Full plan: [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md).
+A personal job search assistant you can type or talk to, built on [JobSpy](https://github.com/speedyapply/JobSpy).
+It runs on your own computer. Full plan: [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md).
 
 ## Run
 
+Needs Windows, Python 3.12, Node.js, Git and Microsoft Edge.
+
     powershell -ExecutionPolicy Bypass -File start.ps1
 
-Then open http://127.0.0.1:8000. Scheduled searches only run while this is running.
+Then open http://127.0.0.1:8000. Scheduled searches and the daily summary only run while this is running.
 
 To start it automatically when you sign in to Windows (add `-Remove` to undo):
 
     powershell -ExecutionPolicy Bypass -File autostart.ps1
 
-## Optional settings
-
-Copy `backend/.env.example` to `backend/.env`, fill in what you want, and restart. `.env` is not committed.
-
-**Claude** (reads your CV, scores jobs; billed per use): set `ANTHROPIC_API_KEY`. The model is `claude-opus-5-5`; `PORTAL_AI_MODEL` changes it.
-
-**Telegram alerts** for new jobs:
-
-1. In Telegram, message `@BotFather`, send `/newbot` and copy the token into `TELEGRAM_BOT_TOKEN`.
-2. Send any message to your new bot.
-3. Open `https://api.telegram.org/bot<token>/getUpdates` and copy `chat.id` into `TELEGRAM_CHAT_ID`.
-4. On the Searches page, press "Send test message".
-
-After updating the code, reinstall and rebuild once:
+`start.ps1` installs only on its first run. After updating the code, run once:
 
     backend\.venv\Scripts\python -m pip install -r backend\requirements.txt
-    cd frontend; npm run build
+    cd frontend; npm install; npm run build
 
-## Works now
+## First use
 
-- CV upload (PDF, DOCX, LinkedIn "Save to PDF"), editable profile, suggested roles
-- Fit score for every job from your profile (free), plus optional Claude scoring of the top 10 (billed; profile and adverts are sent, adverts cut at 8000 characters)
-- Companies page: 876 remote-friendly companies from [remoteintech/remote-jobs](https://github.com/remoteintech/remote-jobs). "Check openings" works where a Greenhouse, Lever or Ashby board can be found; followed companies are checked daily
-- Freelance page: opens Freelancer.com and Upwork searches for your skills
-- Telegram alert after each run for new jobs that fit
-- Saved searches with filters, run on demand or every N hours
-- Jobs list with details and application status
-- Tracker page: saved, applied, interview, offer and rejected jobs in one view, with CSV download
-- Duplicate removal, per-site error and warning messages
+1. **Settings:** your name, target countries and roles, summary time, and your Claude API key.
+2. **Profile:** upload your CV, then add your application details and the CV file to attach.
+3. **Searches:** create a search and press **Run now**.
+4. **Command:** type a request, or hold **Space** and say it.
+
+## What it does
+
+- **Assistant:** finds and reads collected jobs, updates the tracker, creates, runs and schedules searches, prepares applications and remembers your preferences. Questions and deletions wait for you under "Waiting for you".
+- **Voice:** push-to-talk and spoken replies on the Command page, in Edge or Chrome.
+- **Daily summary:** new jobs, tracker and anything waiting, in the portal and optionally on Telegram.
+- **Search:** saved searches with filters, on demand or every N hours, with duplicate removal and per-site progress.
+- **Fit scores:** free keyword score for every job, optional Claude scoring of the top 10.
+- **Applying:** cover letter drafts, form filling on Greenhouse, Lever and Ashby, an email draft where the advert asks for one, and an application log. **It never presses submit.**
+- **Tracker:** drag jobs between saved, applied, interview, offer and rejected, with CSV download.
+- **Companies:** remote-friendly companies from [remoteintech/remote-jobs](https://github.com/remoteintech/remote-jobs), with openings where a supported board is found.
+- **Freelance:** search links for Freelancer.com and Upwork. Listings are not collected, because Freelancer.com's [user agreement](https://www.freelancer.com/about/terms) does not allow it without written permission.
 
 ## Not built yet
 
-Collecting freelance projects into the portal. Freelancer.com's [user agreement](https://www.freelancer.com/about/terms) does not allow showing its listings alongside other sites' without written permission.
+Gmail, WhatsApp, a "Jarvis" wake word, a hybrid work filter and multiple profiles.
+
+## Keys and Telegram
+
+Add keys on the Settings page. They are stored as plain text in `backend/.env`, which is not committed.
+
+The assistant uses `claude-opus-5-5`; set `PORTAL_AI_MODEL` in `backend/.env` to change it.
+
+For Telegram:
+
+1. Message `@BotFather`, send `/newbot` and copy the token.
+2. Send any message to your new bot.
+3. Open `https://api.telegram.org/bot<token>/getUpdates` and copy `chat.id`.
+4. Save both on the Settings page, then press "Send test message" on the Searches page.
+
+## Privacy
+
+Data stays in `backend/data/` on this computer, with these exceptions:
+
+- **Claude (billed per use):** your messages, remembered preferences, profile and the job adverts needed to answer. CV text is sent when you choose to read it with Claude, with emails, phone numbers and links removed.
+- **Voice:** while you talk, the browser sends the audio to its maker's speech service.
+- **Telegram:** alerts and the summary, if you turn them on.
+- **Application forms:** your details and CV, to the employer's form when you press "Fill the form".
 
 ## Develop
 
     cd backend;  .venv\Scripts\python -m pytest
     cd frontend; npm run dev      # needs the backend running on port 8000
     cd frontend; npm run build    # after UI changes, for start.ps1
-
-Your data is in `backend/data/portal.db`.

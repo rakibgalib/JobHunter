@@ -127,6 +127,22 @@ class Briefing(Base):
     delivery: Mapped[str] = mapped_column(default="")
 
 
+class Applicant(Base):
+    __tablename__ = "applicant"
+    id: Mapped[int] = mapped_column(primary_key=True)  # always 1
+    data: Mapped[dict] = mapped_column(JSON)
+
+
+class Application(Base):
+    __tablename__ = "applications"
+    job_id: Mapped[int] = mapped_column(ForeignKey("jobs.id", ondelete="CASCADE"), primary_key=True)
+    status: Mapped[str] = mapped_column(default="draft")  # draft | filled | submitted
+    cover_letter: Mapped[str] = mapped_column(default="")
+    questions: Mapped[list] = mapped_column(JSON, default=list)
+    filled: Mapped[list] = mapped_column(JSON, default=list)
+    updated_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
 class ProfileRow(Base):
     __tablename__ = "profile"
     id: Mapped[int] = mapped_column(primary_key=True)  # always 1: single user

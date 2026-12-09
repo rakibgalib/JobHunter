@@ -116,3 +116,7 @@ button.reactor-button { background: none; border: 0; padding: 4px; border-radius
 .summary { margin-top: 14px; padding: 10px 16px; }
 .summary summary { cursor: pointer; font-family: var(--display); }
 .lines { white-space: pre-line; margin: 8px 0; }
+
+.apply { padding: 0 14px 10px; margin: 12px 0; }
+.apply label { display: flex; flex-direction: column; gap: 4px; }
+.apply textarea { width: 100%; resize: vertical; }

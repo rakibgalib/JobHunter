@@ -10,6 +10,7 @@ export default function Tracker() {
   const [groups, setGroups] = useState(null)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [applications, setApplications] = useState([])
 
   const load = useCallback(async () => {
     try {
@@ -22,6 +23,7 @@ export default function Tracker() {
 
   useEffect(() => {
     load()
+    api('/applications').then(setApplications).catch((e) => setError(e.message))
   }, [load])
 
   const move = async (job, status) => {
@@ -80,6 +82,22 @@ export default function Tracker() {
             </div>
           ))}
         </div>
+      )}
+      {applications.length > 0 && (
+        <>
+          <h2>Application log</h2>
+          <ul className="cards">
+            {applications.map((a) => (
+              <li key={a.job_id} className="row">
+                <div>
+                  <strong>{a.job.title}</strong>
+                  <p className="muted">{a.job.company}</p>
+                </div>
+                <span className="muted">{a.status} · {new Date(`${a.updated_at}Z`).toLocaleDateString()}</span>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </section>
   )

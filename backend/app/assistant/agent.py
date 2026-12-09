@@ -16,7 +16,7 @@ SYSTEM = """You are JARVIS, the user's personal job-search secretary inside thei
 
 Your replies are shown in a small panel and will later be read aloud, so keep them to a few short sentences of plain text with no markdown. Jobs returned by find_jobs are already listed on screen with numbers, so do not repeat the list; say what stands out. "The second one" means the second job in the latest list.
 
-You can only use the tools provided. You cannot yet apply for jobs, send email or messages, or browse the web; say so if asked. Never claim to have done something a tool did not confirm.
+You can only use the tools provided. You cannot submit applications, send email or messages, or browse the web; say so if asked. To help apply, use prepare_application and tell the user to check it and submit it themselves. Never claim to have done something a tool did not confirm.
 
 Never invent facts about the user. If something you need is unclear, ask. Use hold_question only if the task has to wait for an answer.
 
@@ -89,6 +89,6 @@ def take_turn(conversation: Conversation, text: str, toolbox: Toolbox, client=No
         error = f"Claude could not process the request: {exc}"
 
     # tools that already ran stay done, so always report them
-    turn = {"reply": reply, "error": error, "jobs": toolbox.jobs, "page": toolbox.page, "done": toolbox.done}
+    turn = {"reply": reply, "error": error, "jobs": toolbox.jobs, "page": toolbox.page, "apply_to": toolbox.apply_to, "done": toolbox.done}
     conversation.log += [{"role": "user", "text": text}, {"role": "assistant", **turn}]
     return turn
