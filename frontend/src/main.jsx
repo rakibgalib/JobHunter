@@ -12,6 +12,18 @@ import './styles.css'
 
 const PAGES = { command: 'Command', jobs: 'Jobs', tracker: 'Tracker', searches: 'Searches', companies: 'Companies', freelance: 'Freelance', profile: 'Profile', settings: 'Settings' }
 
+// simple line icons, drawn here so no icon library is needed
+const ICONS = {
+  command: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18ZM12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6Z',
+  jobs: 'M4 8h16v11H4ZM9 8V5h6v3M4 13h16',
+  tracker: 'M4 4h4v16H4ZM10 4h4v11h-4ZM16 4h4v7h-4Z',
+  searches: 'M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 0 0 0-13ZM15.5 15.5L20 20',
+  companies: 'M5 21V4h9v17M14 10h5v11M3 21h18M8 8h3M8 12h3M8 16h3',
+  freelance: 'M4 5h16v11H4ZM2 19h20',
+  profile: 'M12 4a4 4 0 1 0 0 8a4 4 0 0 0 0-8ZM4 21c1-5 15-5 16 0',
+  settings: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',
+}
+
 // the page lives in the address (#/jobs?search=2), so reload and Back work
 const readRoute = () => {
   const [path, query] = window.location.hash.replace(/^#\/?/, '').split('?')
@@ -36,11 +48,15 @@ function App() {
         <h1>J.A.R.V.I.S <span>job hunter</span></h1>
         <nav aria-label="Pages">
           {Object.entries(PAGES).map(([key, label]) => (
-            <a key={key} href={`#/${key}`} aria-current={page === key ? 'page' : undefined}>{label}</a>
+            <a key={key} href={`#/${key}`} aria-current={page === key ? 'page' : undefined}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[key]} /></svg>
+              {label}
+            </a>
           ))}
         </nav>
       </header>
       <main>
+        {page !== 'command' && <h2 className="page-title">{PAGES[page]}</h2>}
         {page === 'command' && <Dashboard />}
         {page === 'jobs' && <Jobs key={params.toString()} searchId={params.get('search') ?? ''} />}
         {page === 'tracker' && <Tracker />}

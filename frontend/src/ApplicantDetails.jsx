@@ -53,7 +53,7 @@ export default function ApplicantDetails() {
   return (
     <form className="panel" onSubmit={save}>
       <h2>Application details</h2>
-      <p className="muted">Used to fill application forms. Kept on this computer and never sent to Claude, except your name in cover letter drafts.</p>
+      <p className="muted">Used to fill application forms. Kept on this computer and never sent to the AI model, except your name in cover letter drafts.</p>
       <div className="grid">
         {FIELDS.map(([name, label, type, autoComplete]) => (
           <label key={name}>

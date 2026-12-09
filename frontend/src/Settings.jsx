@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from './api.js'
+import ModelPicker from './ModelPicker.jsx'
 
 const KEYS = [
   ['ANTHROPIC_API_KEY', 'Claude API key'],
+  ['OPENROUTER_API_KEY', 'OpenRouter API key'],
   ['TELEGRAM_BOT_TOKEN', 'Telegram bot token'],
   ['TELEGRAM_CHAT_ID', 'Telegram chat id'],
 ]
@@ -133,6 +135,8 @@ export default function Settings() {
         </div>
         <p><button type="submit" className="primary" disabled={!Object.values(typed).some((v) => v.trim())}>Save keys</button></p>
       </form>
+
+      <ModelPicker keys={keys} />
 
       <h2>What I remember</h2>
       {memories.length === 0 && <p className="muted">Nothing yet. Tell me a preference, such as “no on-site jobs”, or add one here.</p>}

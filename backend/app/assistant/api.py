@@ -28,12 +28,12 @@ def router(sessions) -> APIRouter:
 
     @api.get("/assistant")
     def history():
-        return {"available": claude.available(), "model": claude.MODEL, "log": state["conversation"].log}
+        return {"available": claude.available(), "model": claude.model(), "log": state["conversation"].log}
 
     @api.post("/assistant")
     def send(body: Message):
         if not claude.available():
-            raise HTTPException(503, "The assistant needs a Claude API key in backend\\.env.")
+            raise HTTPException(503, f"The assistant needs a {claude.provider()} API key. Add it on the Settings page.")
         if not busy.acquire(blocking=False):
             raise HTTPException(409, "Still working on your last request.")
         try:

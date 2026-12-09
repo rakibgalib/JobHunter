@@ -85,6 +85,9 @@ export default function Dashboard() {
 
   return (
     <section>
+      {error && <p className="error" role="alert">{error}</p>}
+      <div className="command">
+        <div>
       <div className="hero panel">
         <div className="core-column">
           {canTalk ? (
@@ -100,7 +103,17 @@ export default function Dashboard() {
           {data && !data.has_profile && <p><a href="#/profile">Upload your CV</a> so I can rank jobs by fit.</p>}
         </div>
       </div>
-      {error && <p className="error" role="alert">{error}</p>}
+      <Assistant onBusy={setThinking} onChange={load} voice={voice} sendRef={send} onReady={setCanTalk} />
+        </div>
+        <div className="side">
+          {data && (
+          <ul className="stats">
+            <li><a className="panel" href="#/jobs"><strong>{data.new_today}</strong> new today</a></li>
+            {STAGES.map((stage) => (
+              <li key={stage}><a className="panel" href="#/tracker"><strong>{data.counts[stage]}</strong> {stage}</a></li>
+            ))}
+          </ul>
+          )}
       {summary && (
         <details className="panel summary">
           <summary>{summary.scheduled ? 'This morning’s summary' : 'Summary so far today'}</summary>
@@ -112,19 +125,8 @@ export default function Dashboard() {
           </p>
         </details>
       )}
-      <Assistant onBusy={setThinking} onChange={load} voice={voice} sendRef={send} onReady={setCanTalk} />
-
-      {data && (
-        <>
-          <ul className="stats">
-            <li><a className="panel" href="#/jobs"><strong>{data.new_today}</strong> new today</a></li>
-            {STAGES.map((stage) => (
-              <li key={stage}><a className="panel" href="#/tracker"><strong>{data.counts[stage]}</strong> {stage}</a></li>
-            ))}
-          </ul>
-
-          <div className="columns">
-            <div>
+          {data && (
+            <>
               <h2>{data.new_today ? 'Best new matches' : 'Waiting for a look'}</h2>
               {data.top.length === 0 && <p className="muted">Nothing here yet.</p>}
               <ul className="cards">
@@ -138,8 +140,6 @@ export default function Dashboard() {
                   </li>
                 ))}
               </ul>
-            </div>
-            <div>
               <h2>Searches</h2>
               {data.searches.length === 0 && <p><a href="#/searches">Create your first search</a></p>}
               <ul className="cards">
@@ -156,10 +156,10 @@ export default function Dashboard() {
                   </li>
                 ))}
               </ul>
-            </div>
-          </div>
-        </>
-      )}
+            </>
+          )}
+        </div>
+      </div>
       {open && <JobDrawer job={open} onClose={() => setOpen(null)} />}
     </section>
   )

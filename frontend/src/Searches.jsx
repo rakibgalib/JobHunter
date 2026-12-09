@@ -15,7 +15,7 @@ const EMPTY = {
 const toForm = (search) => ({
   ...EMPTY,
   ...search.filters,
-  ...Object.fromEntries(LISTS.map((k) => [k, search.filters[k].join(', ')])),
+  ...Object.fromEntries(LISTS.map((k) => [k, (search.filters[k] ?? []).join(', ')])),
   min_salary: search.filters.min_salary ?? '',
   hours_old: search.filters.hours_old ?? '',
   name: search.name,
@@ -39,6 +39,7 @@ export default function Searches({ newTerm }) {
   const [searches, setSearches] = useState(null)
   const [form, setForm] = useState(newTerm ? { ...EMPTY, name: newTerm, search_terms: newTerm } : EMPTY)
   const [editing, setEditing] = useState(null)
+  const [formOpen, setFormOpen] = useState(Boolean(newTerm))
   const [error, setError] = useState('')
   const [alerts, setAlerts] = useState(null)
   const [alertMessage, setAlertMessage] = useState('')
@@ -74,6 +75,7 @@ export default function Searches({ newTerm }) {
   }
 
   const reset = () => {
+    setFormOpen(false)
     setEditing(null)
     setForm(EMPTY)
   }
@@ -132,7 +134,7 @@ export default function Searches({ newTerm }) {
           <span>
             {alerts.configured
               ? `Telegram alerts are on for new jobs (at ${alerts.min_score}% fit or more once you have a profile).`
-              : 'Telegram alerts are off. See the README to turn them on.'}
+              : <>Telegram alerts are off. Add your bot on the <a href="#/settings">Settings page</a>.</>}
           </span>
           {alerts.configured && <button onClick={testAlert}>Send test message</button>}
           <span role="status">{alertMessage}</span>
@@ -161,7 +163,7 @@ export default function Searches({ newTerm }) {
                 <div className="actions">
                   <button disabled={busy} onClick={() => run(s)}>Run now</button>
                   <a className="button" href={`#/jobs?search=${s.id}`}>View jobs</a>
-                  <button onClick={() => { setEditing(s.id); setForm(toForm(s)); document.getElementById('search-form').scrollIntoView() }}>Edit</button>
+                  <button onClick={() => { setEditing(s.id); setForm(toForm(s)); setFormOpen(true); requestAnimationFrame(() => { const el = document.getElementById('search-form'); el.scrollIntoView(); el.querySelector('input').focus() }) }}>Edit</button>
                   <button onClick={() => remove(s)}>Delete</button>
                 </div>
               </div>
@@ -170,8 +172,9 @@ export default function Searches({ newTerm }) {
         })}
       </ul>
 
-      <form id="search-form" className="panel" onSubmit={save}>
-        <h2>{editing ? 'Edit search' : 'New search'}</h2>
+      <details className="fold" open={formOpen || searches?.length === 0} onToggle={(e) => setFormOpen(e.currentTarget.open)}>
+      <summary>{editing ? 'Edit search' : 'New search'}</summary>
+      <form id="search-form" onSubmit={save}>
         <div className="grid">
           {field('name', 'Name', { required: true, maxLength: 80 })}
           {field('search_terms', 'Job titles (comma separated)', { required: true, placeholder: 'python developer, backend engineer' })}
@@ -204,6 +207,7 @@ export default function Searches({ newTerm }) {
         <button type="submit" className="primary">{editing ? 'Save changes' : 'Create search'}</button>
         {editing && <button type="button" onClick={reset}>Cancel</button>}
       </form>
+      </details>
     </section>
   )
 }

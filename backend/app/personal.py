@@ -10,11 +10,12 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
 
 from . import config, notify
+from .profile import claude
 from .db import Approval, Briefing, Job, Memory, Search, SettingsRow, utcnow
 from .queries import columns, ranked_jobs, search_out
 
 log = logging.getLogger(__name__)
-KEYS = ("ANTHROPIC_API_KEY", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID")
+KEYS = ("ANTHROPIC_API_KEY", "OPENROUTER_API_KEY", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID")
 MAX_MEMORIES = 50
 
 
@@ -45,6 +46,7 @@ class Keys(BaseModel):
     """Leave a key out to keep it. Send "" to remove it."""
 
     ANTHROPIC_API_KEY: str | None = None
+    OPENROUTER_API_KEY: str | None = None
     TELEGRAM_BOT_TOKEN: str | None = None
     TELEGRAM_CHAT_ID: str | None = None
 
@@ -54,6 +56,10 @@ class Keys(BaseModel):
         if value is not None and value.strip() and not re.fullmatch(r"[A-Za-z0-9_:@.\-]{1,300}", value.strip()):
             raise ValueError("this does not look like a key")
         return value if value is None else value.strip()
+
+
+class ModelChoice(BaseModel):
+    model: str = Field(pattern=r"^[A-Za-z0-9._:~/\-]{1,200}$")
 
 
 def load(session) -> Settings:
@@ -184,6 +190,24 @@ def router(sessions) -> APIRouter:
             except OSError as exc:
                 raise HTTPException(500, f"Could not write backend\\.env: {exc.strerror}") from exc
         return key_state()
+
+    @api.get("/models")
+    def models():
+        out = {"current": claude.model(), "direct": [{"id": i, "name": n} for i, n in claude.DIRECT_MODELS.items()],
+               "openrouter": [], "problem": ""}
+        try:
+            out["openrouter"] = claude.catalogue()
+        except claude.AIError as exc:
+            out["problem"] = str(exc)
+        return out
+
+    @api.put("/model")
+    def put_model(body: ModelChoice):
+        try:
+            save_keys({"PORTAL_AI_MODEL": body.model})
+        except OSError as exc:
+            raise HTTPException(500, f"Could not write backend\\.env: {exc.strerror}") from exc
+        return {"current": claude.model()}
 
     @api.get("/memories")
     def list_memories():

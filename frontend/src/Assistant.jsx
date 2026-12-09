@@ -113,21 +113,16 @@ export default function Assistant({ onBusy, onChange, voice, sendRef, onReady })
         </div>
 
         {info && !info.available && (
-          <p className="warning">The assistant is off: add ANTHROPIC_API_KEY to backend\.env and restart the portal.</p>
-        )}
-        {info?.available && <p className="muted">What you type, and the job and profile details needed to answer, are sent to Claude ({info.model}). API use is billed.</p>}
-
-        {info?.available && !voice.supported && <p className="muted">Voice needs Edge or Chrome. Typing works here.</p>}
-        {ready && (
-          <div className="actions">
-            <label className="check"><input type="checkbox" checked={!voice.muted} onChange={voice.toggleMuted} /> Speak replies</label>
-            {voice.speaking && <button onClick={voice.hush}>Stop speaking</button>}
-            <span className="muted">While you talk, the browser sends the audio to its maker’s speech service.</span>
-          </div>
+          <p className="warning">The assistant is off. Add an API key and choose a model on the <a href="#/settings">Settings page</a>.</p>
         )}
 
-        {(log.length > 0 || busy) && (
-          <div className="talk" ref={talk} role="log" aria-label="Conversation" tabIndex={0}>
+        <div className="talk" ref={talk} role="log" aria-label="Conversation" tabIndex={0}>
+          {log.length === 0 && !busy && (
+            <div className="empty">
+              <p className="muted">{info?.available ? 'Try one of these, or ask your own.' : 'Our conversation will appear here.'}</p>
+              {info?.available && EXAMPLES.map((example) => <button key={example} onClick={() => send(example)}>{example}</button>)}
+            </div>
+          )}
             {log.map((entry, i) => (
               <div key={i} className={`bubble ${entry.role}`}>
                 <span className="sr-only">{entry.role === 'user' ? 'You: ' : 'JARVIS: '}</span>
@@ -151,21 +146,28 @@ export default function Assistant({ onBusy, onChange, voice, sendRef, onReady })
               </div>
             ))}
             {busy && <p className="muted">Working…</p>}
-          </div>
-        )}
+        </div>
 
         {voice.heard && <p className="muted">Heard: {voice.heard}</p>}
         {voice.problem && <p className="warning" role="alert">{voice.problem}</p>}
         {error && <p className="error" role="alert">{error}</p>}
-        {info?.available && log.length === 0 && (
-          <div className="actions">
-            {EXAMPLES.map((example) => <button key={example} disabled={busy} onClick={() => send(example)}>{example}</button>)}
-          </div>
-        )}
         <form className="plain ask" onSubmit={submit}>
           <input aria-label="Message to JARVIS" placeholder="Ask or tell me something" maxLength={4000} value={text} disabled={!info?.available} onChange={(e) => setText(e.target.value)} />
           <button type="submit" className="primary" disabled={busy || !info?.available || !text.trim()}>Send</button>
         </form>
+        {info?.available && !voice.supported && <p className="muted">Voice needs Edge or Chrome. Typing works here.</p>}
+        {ready && (
+          <div className="actions">
+            <label className="check"><input type="checkbox" checked={!voice.muted} onChange={voice.toggleMuted} /> Speak replies</label>
+            {voice.speaking && <button onClick={voice.hush}>Stop speaking</button>}
+          </div>
+        )}
+        {info?.available && (
+          <p className="muted">
+            Messages and the details needed to answer go to the AI model {info.model}. Its provider may bill you.
+            {ready && ' While you talk, the browser sends the audio to its maker’s speech service.'}
+          </p>
+        )}
       </div>
       {open && <JobDrawer key={open.id} job={open} applyNow={open.applyNow} onClose={() => setOpen(null)} />}
     </>

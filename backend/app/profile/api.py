@@ -22,7 +22,7 @@ def router(sessions) -> APIRouter:
 
     @api.get("")
     def get_profile():
-        return {"profile": load(), "ai_available": claude.available(), "ai_model": claude.MODEL}
+        return {"profile": load(), "ai_available": claude.available(), "ai_model": claude.model()}
 
     @api.put("")
     def put_profile(profile: Profile):

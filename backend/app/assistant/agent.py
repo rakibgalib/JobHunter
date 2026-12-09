@@ -29,9 +29,12 @@ class Conversation:
     def __init__(self):
         self.messages: list = []
         self.log: list[dict] = []
+        self.model = ""
 
 
 def take_turn(conversation: Conversation, text: str, toolbox: Toolbox, client=None) -> dict:
+    if conversation.model != claude.model():  # one model's history may not suit another
+        conversation.messages, conversation.model = [], claude.model()
     stamp = datetime.now().strftime("%A %Y-%m-%d %H:%M")
     content = f"[{stamp}]\n{text}"
     if not conversation.messages:  # told once, so earlier history never has to change
@@ -42,26 +45,28 @@ def take_turn(conversation: Conversation, text: str, toolbox: Toolbox, client=No
     messages = [*conversation.messages, {"role": "user", "content": content}]
     error = reply = ""
     try:
-        client = client or anthropic.Anthropic(timeout=120.0)
+        client = client or claude.client(120.0)
+        if claude.openrouter():
+            create, extra = client.messages.create, {"max_tokens": 4000}
+        else:
+            create, extra = client.beta.messages.create, {
+                "max_tokens": 16000,
+                "output_config": {"effort": "low"},
+                "cache_control": {"type": "ephemeral"},
+                "betas": ["server-side-fallback-2026-07-01"],
+                "fallbacks": "default",
+            }
         for _ in range(MAX_STEPS):
-            response = client.beta.messages.create(
-                model=claude.MODEL,
-                max_tokens=16000,
-                system=SYSTEM,
-                tools=definitions(),
-                messages=messages,
-                output_config={"effort": "low"},
-                cache_control={"type": "ephemeral"},
-                betas=["server-side-fallback-2026-07-01"],
-                fallbacks="default",
-            )
+            response = create(model=claude.model(), system=SYSTEM, tools=definitions(), messages=messages, **extra)
             if response.stop_reason in ("refusal", "max_tokens"):
-                error = f"Claude did not finish the request ({response.stop_reason})."
+                error = f"{claude.provider()} did not finish the request ({response.stop_reason})."
                 break
             messages.append({"role": "assistant", "content": response.content})
             if response.stop_reason != "tool_use":
                 reply = " ".join(b.text for b in response.content if b.type == "text").strip()
                 conversation.messages = messages
+                if not reply:
+                    error = "The model gave an empty answer. Try again, or pick another model on the Settings page."
                 break
             results = []
             for block in response.content:
@@ -77,16 +82,8 @@ def take_turn(conversation: Conversation, text: str, toolbox: Toolbox, client=No
             messages.append({"role": "user", "content": results})
         else:
             error = "That took too many steps. Try asking for less at once."
-    except anthropic.AuthenticationError:
-        error = "Claude rejected the API key."
-    except anthropic.RateLimitError:
-        error = "Claude is rate limiting requests. Try again in a minute."
-    except anthropic.APIStatusError as exc:
-        error = f"Claude returned an error ({exc.status_code}): {exc.message}"
-    except anthropic.APIConnectionError:
-        error = "Could not reach Claude. Check your internet connection."
     except anthropic.AnthropicError as exc:
-        error = f"Claude could not process the request: {exc}"
+        error = claude.explain(exc)
 
     # tools that already ran stay done, so always report them
     turn = {"reply": reply, "error": error, "jobs": toolbox.jobs, "page": toolbox.page, "apply_to": toolbox.apply_to, "done": toolbox.done}

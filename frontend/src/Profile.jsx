@@ -92,15 +92,15 @@ export default function Profile() {
         <div className="toolbar">
           <input type="file" accept=".pdf,.docx" aria-label="CV file" required onChange={(e) => setFile(e.target.files[0])} />
           <label className="check">
-            <input type="checkbox" checked={useAi} disabled={!info?.ai_available} onChange={(e) => setUseAi(e.target.checked)} /> Read with Claude
+            <input type="checkbox" checked={useAi} disabled={!info?.ai_available} onChange={(e) => setUseAi(e.target.checked)} /> Read with AI
           </label>
           <button type="submit" className="primary" disabled={busy || !file}>{busy ? 'Working…' : 'Read CV'}</button>
         </div>
-        <p className="meta">
+        <p className="muted">
           {!info?.ai_available
-            ? 'No Claude API key found, so only technology keywords are matched. See the README to add one.'
+            ? <>No AI key found, so only technology keywords are matched. Add one on the <a href="#/settings">Settings page</a>.</>
             : useAi
-              ? `The CV text is sent to Claude (${info.ai_model}) with emails, phone numbers and links removed. Your name and employers are still included. API use is billed.`
+              ? `The CV text is sent to the AI model ${info.ai_model} with emails, phone numbers and links removed. Your name and employers are still included. Its provider may bill you, and some may keep what you send.`
               : 'Nothing leaves this computer. Only technology keywords are matched.'}
         </p>
       </form>

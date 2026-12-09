@@ -70,7 +70,7 @@ export default function Jobs({ searchId }) {
     try {
       const { scored } = await api(`/jobs/score?${filterParams()}`, 'POST')
       await load()
-      setMessage(scored ? `Claude scored ${scored} jobs.` : 'Nothing left to score: the rest are already scored or have no description.')
+      setMessage(scored ? `AI scored ${scored} jobs.` : 'Nothing left to score: the rest are already scored or have no description.')
     } catch (e) {
       setError(e.message)
     } finally {
@@ -106,8 +106,8 @@ export default function Jobs({ searchId }) {
             {[30, 50, 70].map((n) => <option key={n} value={n}>Fit {n}% or more</option>)}
           </select>
           {data.ai_available && (
-            <button onClick={scoreWithClaude} disabled={scoring} title="Sends your profile and up to 10 job adverts to Claude. API use is billed.">
-              {scoring ? 'Scoring…' : 'Score top 10 with Claude'}
+            <button onClick={scoreWithClaude} disabled={scoring} title="Sends your profile and up to 10 job adverts to the AI model. Its provider may bill you.">
+              {scoring ? 'Scoring…' : 'Score top 10 with AI'}
             </button>
           )}
         </div>

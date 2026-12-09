@@ -1,0 +1,73 @@
+import { useEffect, useState } from 'react'
+import { api } from './api.js'
+
+const label = (m) => `${m.name}${m.free && !m.name.includes('(free)') ? ' (free)' : ''}${m.tools === false ? ' (no tools)' : ''}`
+
+export default function ModelPicker({ keys }) {
+  const [list, setList] = useState(null)
+  const [choice, setChoice] = useState('')
+  const [filter, setFilter] = useState('')
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    api('/models').then((d) => { setList(d); setChoice(d.current) }).catch((e) => setError(e.message))
+  }, [keys.OPENROUTER_API_KEY])
+
+  const save = async (event) => {
+    event.preventDefault()
+    setError('')
+    setMessage('')
+    try {
+      const { current } = await api('/model', 'PUT', { model: choice })
+      setList({ ...list, current })
+      setMessage(`Now using ${current}.`)
+    } catch (e) {
+      setError(e.message)
+    }
+  }
+
+  const words = filter.toLowerCase().split(/\s+/).filter(Boolean)
+  // the chosen model stays listed whatever the filter says
+  const shown = (models) => models.filter((m) => m.id === choice || words.every((w) => `${label(m)} ${m.id}`.toLowerCase().includes(w)))
+  const known = list && [...list.direct, ...list.openrouter]
+  const chosen = known?.find((m) => m.id === choice)
+  const viaRouter = choice.includes('/')
+
+  return (
+    <form className="panel" onSubmit={save}>
+      <h2>AI model</h2>
+      {!list && !error && <p role="status">Loading models…</p>}
+      {list && (
+        <>
+          {list.problem && <p className="warning" role="alert">{list.problem}</p>}
+          <div className="grid">
+            <label>
+              Filter the list
+              <input type="search" placeholder="e.g. free, gemini, llama" value={filter} onChange={(e) => setFilter(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()} />
+            </label>
+            <label>
+              Model
+              <select value={choice} onChange={(e) => setChoice(e.target.value)}>
+                {!chosen && <option value={choice}>{choice}</option>}
+                <optgroup label="Claude, with your Claude key">
+                  {shown(list.direct).map((m) => <option key={m.id} value={m.id}>{label(m)}</option>)}
+                </optgroup>
+                <optgroup label={`OpenRouter (${shown(list.openrouter).length})`}>
+                  {shown(list.openrouter).map((m) => <option key={m.id} value={m.id}>{label(m)}</option>)}
+                </optgroup>
+              </select>
+            </label>
+          </div>
+          {chosen?.tools === false && <p className="warning">This model cannot use tools, so JARVIS cannot search or change anything with it.</p>}
+          {viaRouter && !keys.OPENROUTER_API_KEY && <p className="warning">Save your OpenRouter API key above before using this model.</p>}
+          {viaRouter && <p className="muted">What you send goes to OpenRouter and the model’s maker. Some free models may keep it or train on it.</p>}
+          <p><button type="submit" className="primary" disabled={choice === list.current}>Use this model</button></p>
+        </>
+      )}
+      <p role="status">{message}</p>
+      {error && <p className="error" role="alert">{error}</p>}
+    </form>
+  )
+}

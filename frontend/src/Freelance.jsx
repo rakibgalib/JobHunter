@@ -22,11 +22,10 @@ export default function Freelance() {
 
   return (
     <section>
-      <h2>Freelance projects</h2>
       <p>Each link opens that site’s own search in a new tab. Projects are not collected or scored here.</p>
-      <div className="toolbar">
-        <input aria-label="Skill to search for" placeholder="Search another skill" value={typed} onChange={(e) => setTyped(e.target.value)} />
-      </div>
+      <form className="plain toolbar" role="search" onSubmit={(e) => e.preventDefault()}>
+        <input type="search" aria-label="Skill to search for" placeholder="Search another skill" value={typed} onChange={(e) => setTyped(e.target.value)} />
+      </form>
       {error && <p className="error" role="alert">{error}</p>}
       {!error && skills === null && <p>Loading…</p>}
       {skills !== null && wanted.length === 0 && <p>Upload your CV on the Profile page to list your skills here, or type a skill above.</p>}

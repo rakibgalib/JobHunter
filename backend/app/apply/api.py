@@ -136,7 +136,7 @@ def router(sessions) -> APIRouter:
     @api.post("/applications/{job_id}/write")
     def write(job_id: int):
         if not claude.available():
-            raise HTTPException(503, "Drafting needs a Claude API key. Add it on the Settings page.")
+            raise HTTPException(503, "Drafting needs an AI key. Add it on the Settings page.")
         with sessions() as session:
             job = _job(session, job_id)
             profile, _ = load_profile(session)

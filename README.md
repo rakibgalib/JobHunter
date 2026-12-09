@@ -22,7 +22,7 @@ To start it automatically when you sign in to Windows (add `-Remove` to undo):
 
 ## First use
 
-1. **Settings:** your name, target countries and roles, summary time, and your Claude API key.
+1. **Settings:** your name, target countries and roles, summary time, your AI key (Claude or OpenRouter) and model.
 2. **Profile:** upload your CV, then add your application details and the CV file to attach.
 3. **Searches:** create a search and press **Run now**.
 4. **Command:** type a request, or hold **Space** and say it.
@@ -47,7 +47,7 @@ Gmail, WhatsApp, a "Jarvis" wake word, a hybrid work filter and multiple profile
 
 Add keys on the Settings page. They are stored as plain text in `backend/.env`, which is not committed.
 
-The assistant uses `claude-opus-5-5`; set `PORTAL_AI_MODEL` in `backend/.env` to change it.
+The default model is `claude-opus-5-5`. On the Settings page you can pick another Claude model, or any OpenRouter model after saving an OpenRouter key. Models marked "(no tools)" can chat but cannot search or change anything.
 
 For Telegram:
 
@@ -60,7 +60,7 @@ For Telegram:
 
 Data stays in `backend/data/` on this computer, with these exceptions:
 
-- **Claude (billed per use):** your messages, remembered preferences, profile and the job adverts needed to answer. CV text is sent when you choose to read it with Claude, with emails, phone numbers and links removed.
+- **The AI provider (Claude, or OpenRouter and the model's maker; may be billed, and some free models keep what you send):** your messages, remembered preferences, profile and the job adverts needed to answer. CV text is sent when you choose to read it with Claude, with emails, phone numbers and links removed.
 - **Voice:** while you talk, the browser sends the audio to its maker's speech service.
 - **Telegram:** alerts and the summary, if you turn them on.
 - **Application forms:** your details and CV, to the employer's form when you press "Fill the form".

@@ -55,10 +55,10 @@ export default function Apply({ jobId }) {
         {data.ai_available && (
           <button
             disabled={Boolean(busy)}
-            title="Sends your profile and this advert to Claude. API use is billed."
+            title="Sends your profile and this advert to the AI model. Its provider may bill you."
             onClick={() => (!letter.trim() || window.confirm('Replace the current letter?')) && act('write', () => api(`/applications/${jobId}/write`, 'POST'), 'Draft written. Read it before using it.')}
           >
-            {busy === 'write' ? 'Writing…' : 'Draft with Claude'}
+            {busy === 'write' ? 'Writing…' : 'Draft with AI'}
           </button>
         )}
       </div>
