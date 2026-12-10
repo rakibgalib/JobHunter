@@ -24,6 +24,7 @@ class Settings(BaseModel):
     home_country: str = Field("", max_length=60)
     target_countries: str = Field("", max_length=300)
     target_roles: str = Field("", max_length=300)
+    include_parttime: bool = False  # off: every search leaves out part-time jobs
     language: Literal["en-US", "en-GB", "bn-BD"] = "en-US"
     briefing_on: bool = True
     briefing_time: str = Field("08:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
@@ -99,6 +100,7 @@ def about_user(session) -> str:
                              ("Target countries", s.target_countries), ("Target roles", s.target_roles))
         if value
     ]
+    lines.append(f"Part-time jobs: {'wanted' if s.include_parttime else 'not wanted (left out of searches)'}")
     if s.language == "bn-BD":
         lines.append("Reply in Bangla.")
     lines += [f"Remembered #{m.id}: {m.text}" for m in memories(session)]

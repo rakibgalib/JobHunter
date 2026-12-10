@@ -110,6 +110,8 @@ export default function Settings() {
               </select>
             </label>
           </div>
+          <div className="actions">{check('include_parttime', 'Include part-time jobs')}</div>
+          <p className="muted">When this is off, every search leaves out jobs that are only part-time, unless that search ticks Part-time itself.</p>
           <h2>Morning summary</h2>
           <div className="actions">
             {check('briefing_on', 'Prepare a daily summary')}

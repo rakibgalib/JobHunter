@@ -57,6 +57,7 @@ def test_memory_is_saved_and_told_to_a_new_conversation(tmp_path):
     later = Fake(_say("Hello."))
     agent.take_turn(agent.Conversation(), "hi", Toolbox(sessions), later)
     assert "No on-site jobs" in later.calls[0]["messages"][0]["content"]
+    assert "Part-time jobs: not wanted" in later.calls[0]["messages"][0]["content"]
 
     Toolbox(sessions).run("forget", {"memory_id": item["id"]})
     assert client.get("/api/memories").json() == []

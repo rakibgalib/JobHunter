@@ -38,10 +38,12 @@ def _run(session_factory, search_id: int, fetch) -> None:
         search.last_run_at = utcnow()
         session.commit()
         try:
+            from .. import personal  # here, because personal imports this module through queries
+
             filters = Filters(**search.filters)
             rows, run.messages = fetch(filters)
             run.found = len(rows)
-            run.added = _store(session, search_id, filters, rows)
+            run.added = _store(session, search_id, filters, rows, personal.load(session).include_parttime)
         except Exception as exc:
             log.exception("search %s failed", search_id)
             session.rollback()
@@ -54,11 +56,11 @@ def _run(session_factory, search_id: int, fetch) -> None:
         session.commit()
 
 
-def _store(session: Session, search_id: int, filters: Filters, rows: list[dict]) -> int:
+def _store(session: Session, search_id: int, filters: Filters, rows: list[dict], include_parttime: bool) -> int:
     added = 0
     for row in rows:
         data = normalize(row)
-        if data is None or not passes(data, filters):
+        if data is None or not passes(data, filters, include_parttime=include_parttime):
             continue
         job = find_existing(session, data)
         if job is None:

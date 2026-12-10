@@ -9,7 +9,8 @@ def _contains(text: str, keyword: str) -> bool:
     return re.search(rf"(?<!\w){re.escape(keyword)}(?!\w)", text, re.I) is not None
 
 
-def passes(job: dict, f: Filters, today: date | None = None) -> bool:
+def passes(job: dict, f: Filters, today: date | None = None, include_parttime: bool = True) -> bool:
+    """include_parttime is the Settings switch. A search that ticks part-time itself keeps them."""
     text = f"{job['title']}\n{job['description']}"
     if job["company"].lower() in {c.lower() for c in f.exclude_companies}:
         return False
@@ -20,6 +21,8 @@ def passes(job: dict, f: Filters, today: date | None = None) -> bool:
     # a job with no stated type is kept: many sites simply do not say
     if f.job_types and job["job_type"] and not set(job["job_type"].split(",")) & set(f.job_types):
         return False
+    if not include_parttime and "parttime" not in f.job_types and set(job["job_type"].split(",")) == {"parttime"}:
+        return False  # only part-time; "fulltime,parttime" is kept
     if f.remote_only and not job["is_remote"]:
         return False
     if f.visa == "sponsors" and job["visa"] != "yes":

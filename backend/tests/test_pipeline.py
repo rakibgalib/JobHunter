@@ -89,6 +89,33 @@ def test_visa_modes(text, visa, expected):
     assert passes(normalize(row(description=text)), filters(visa=visa)) is expected
 
 
+@pytest.mark.parametrize("job_type, search_types, include, expected", [
+    ("parttime", [], False, False),
+    ("parttime", [], True, True),
+    ("parttime", ["parttime"], False, True),  # the search asks for it itself
+    ("fulltime,parttime", [], False, True),
+    ("", [], False, True),  # type not stated
+])
+def test_parttime_switch(job_type, search_types, include, expected):
+    job = normalize(row(job_type=job_type))
+    assert passes(job, filters(job_types=search_types), include_parttime=include) is expected
+
+
+def test_run_leaves_out_parttime_until_settings_include_it(tmp_path):
+    sessions = make_session_factory(f"sqlite:///{tmp_path / 't.db'}")
+    client = TestClient(create_app(sessions, with_scheduler=False))
+    search_id = client.post("/api/searches", json={"name": "py", "filters": {"search_terms": ["python"]}}).json()["id"]
+    fetch = lambda _f: ([row(), row(id="2", job_url="https://example.com/2", title="Tutor", job_type="parttime")], [])
+
+    run_search(sessions, search_id, fetch)
+    assert client.get("/api/jobs").json()["total"] == 1
+
+    settings = client.get("/api/settings").json()["settings"]
+    assert client.put("/api/settings", json=settings | {"include_parttime": True}).status_code == 200
+    run_search(sessions, search_id, fetch)
+    assert client.get("/api/jobs").json()["total"] == 2
+
+
 def test_searches_saved_before_the_visa_choice_still_load():
     assert Filters(**{"search_terms": ["x"], "visa_only": True}).visa == "sponsors"
     assert Filters(**{"search_terms": ["x"], "visa_only": False}).visa == "any"
