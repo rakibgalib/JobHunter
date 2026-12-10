@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from './api.js'
-import { Fit, JobDrawer, Tags, pay, web } from './ui.jsx'
+import { Fit, JobDrawer, Tags, pay, visa, web } from './ui.jsx'
 
 export const STATUSES = ['new', 'saved', 'applied', 'interview', 'offer', 'rejected', 'hidden']
 const PAGE = 50
@@ -125,7 +125,7 @@ export default function Jobs({ searchId }) {
               <button className="title" onClick={() => setOpen(job)}>{job.title}</button>
               <p>{[job.company, job.location].filter(Boolean).join(' · ')}</p>
               {job.score !== null && <p className="reason"><Fit score={job.score} /> {job.score_reason} <span className="muted">({job.scored_by})</span></p>}
-              <Tags items={[job.site, job.job_type, job.is_remote && 'remote', pay(job), job.visa !== 'unknown' && `visa: ${job.visa}`, job.date_posted]} />
+              <Tags items={[job.site, job.job_type, job.is_remote && 'remote', pay(job), visa(job), job.date_posted]} />
             </div>
             <div className="actions">
               <select aria-label={`Status of ${job.title}`} value={job.status} onChange={(e) => setStatus(job, e.target.value)}>

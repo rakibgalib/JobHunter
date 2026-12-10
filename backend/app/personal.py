@@ -15,7 +15,7 @@ from .db import Approval, Briefing, Job, Memory, Search, SettingsRow, utcnow
 from .queries import columns, ranked_jobs, search_out
 
 log = logging.getLogger(__name__)
-KEYS = ("ANTHROPIC_API_KEY", "OPENROUTER_API_KEY", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID")
+KEYS = ("ANTHROPIC_API_KEY", "OPENROUTER_API_KEY", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "JOOBLE_KEYS")
 MAX_MEMORIES = 50
 
 
@@ -49,13 +49,22 @@ class Keys(BaseModel):
     OPENROUTER_API_KEY: str | None = None
     TELEGRAM_BOT_TOKEN: str | None = None
     TELEGRAM_CHAT_ID: str | None = None
+    JOOBLE_KEYS: str | None = None  # country:key pairs, such as my:KEY,sg:KEY
 
     @field_validator("*")
     @classmethod
-    def plain(cls, value):
-        if value is not None and value.strip() and not re.fullmatch(r"[A-Za-z0-9_:@.\-]{1,300}", value.strip()):
+    def plain(cls, value, info):
+        if value is None or not value.strip():
+            return value if value is None else ""
+        value = value.strip()
+        if info.field_name == "JOOBLE_KEYS":
+            pairs = [p for p in re.split(r"[,\s]+", value) if p]
+            if not pairs or len(pairs) > 60 or not all(re.fullmatch(r"[A-Za-z]{2}:[A-Za-z0-9_\-]{1,100}", p) for p in pairs):
+                raise ValueError("write each key as country:key, such as my:abc123, separated by commas")
+            return ",".join(p[:2].lower() + p[2:] for p in pairs)
+        if not re.fullmatch(r"[A-Za-z0-9_:@.\-]{1,300}", value):
             raise ValueError("this does not look like a key")
-        return value if value is None else value.strip()
+        return value
 
 
 class ModelChoice(BaseModel):

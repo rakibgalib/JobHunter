@@ -1,11 +1,14 @@
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 Site = Literal[
     "indeed", "linkedin", "glassdoor", "zip_recruiter", "bdjobs",
-    "naukri", "bayt", "seek", "hellowork",
+    "naukri", "bayt", "seek", "hellowork", "jooble", "relocate_me",
 ]
+# any: no visa filter. open: drop jobs that rule out foreign hires.
+# sponsors: keep only jobs that say they arrange the work permit or visa.
+Visa = Literal["any", "open", "sponsors"]
 JobType = Literal["fulltime", "parttime", "contract", "internship", "temporary"]
 Status = Literal["new", "saved", "applied", "interview", "offer", "rejected", "hidden"]
 
@@ -30,7 +33,17 @@ class Filters(BaseModel):
     min_salary: float | None = Field(None, ge=0)  # per year
     salary_currency: str = "USD"
     hide_no_salary: bool = False
-    visa_only: bool = False
+    visa: Visa = "any"
+
+    @model_validator(mode="before")
+    @classmethod
+    def older_searches(cls, data):
+        # searches saved before "visa" replaced "visa_only"
+        if isinstance(data, dict) and "visa_only" in data:
+            data = dict(data)
+            if data.pop("visa_only") and "visa" not in data:
+                data["visa"] = "sponsors"
+        return data
 
     @field_validator("search_terms", "include_keywords", "exclude_keywords", "exclude_companies")
     @classmethod

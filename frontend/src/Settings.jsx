@@ -7,6 +7,8 @@ const KEYS = [
   ['OPENROUTER_API_KEY', 'OpenRouter API key'],
   ['TELEGRAM_BOT_TOKEN', 'Telegram bot token'],
   ['TELEGRAM_CHAT_ID', 'Telegram chat id'],
+  // one key per Jooble country site; saving replaces the whole list
+  ['JOOBLE_KEYS', 'Jooble keys, one per country, such as my:KEY, sg:KEY'],
 ]
 
 export default function Settings() {

@@ -23,6 +23,8 @@ def router(sessions) -> APIRouter:
     def sync():
         try:
             found = directory.parse(directory.download())
+            readme = directory.download(directory.RELOCATION).decode("utf-8", "replace")
+            found += directory.parse_relocation(readme)
         except (OSError, tarfile.TarError) as exc:
             raise HTTPException(502, f"Could not download the company list: {exc}") from exc
         if not found:

@@ -41,6 +41,11 @@ def test_keys_are_saved_but_never_returned(tmp_path, monkeypatch):
     assert env.read_text(encoding="utf-8") == "# mine\nPORTAL_AI_MODEL=x\nANTHROPIC_API_KEY=sk-secret\n"
     assert client.put("/api/keys", json={"ANTHROPIC_API_KEY": "a\nPORTAL_DB_URL=x"}).status_code == 422
 
+    assert client.put("/api/keys", json={"JOOBLE_KEYS": "MY:abc-1, sg:def_2"}).json()["JOOBLE_KEYS"] is True
+    assert "JOOBLE_KEYS=my:abc-1,sg:def_2\n" in env.read_text(encoding="utf-8")
+    for bad in ["abc", "my:abc\nPORTAL_DB_URL=x", "malaysia:abc"]:
+        assert client.put("/api/keys", json={"JOOBLE_KEYS": bad}).status_code == 422
+
 
 def test_memory_is_saved_and_told_to_a_new_conversation(tmp_path):
     sessions, client = _setup(tmp_path)

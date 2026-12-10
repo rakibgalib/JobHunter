@@ -32,11 +32,12 @@ To start it automatically when you sign in to Windows (add `-Remove` to undo):
 - **Assistant:** finds and reads collected jobs, updates the tracker, creates, runs and schedules searches, prepares applications and remembers your preferences. Questions and deletions wait for you under "Waiting for you".
 - **Voice:** push-to-talk and spoken replies on the Command page, in Edge or Chrome.
 - **Daily summary:** new jobs, tracker and anything waiting, in the portal and optionally on Telegram.
-- **Search:** saved searches with filters, on demand or every N hours, with duplicate removal and per-site progress.
+- **Search:** saved searches with filters, on demand or every N hours, with duplicate removal and per-site progress. Sites: JobSpy's (Indeed, LinkedIn, Glassdoor, ZipRecruiter, Bdjobs, Naukri, Bayt, HelloWork, and JobStreet/JobsDB/SEEK for Malaysia, Singapore, Indonesia, the Philippines, Thailand and Hong Kong), Jooble through its official API (a free key per country site, 100 requests a day each), and Relocate.me, read by this app's own scraper in `backend/app/sources/`.
+- **Work permit and visa:** each job is marked "sponsors visa", "no visa sponsorship" or "visa not mentioned", from the advert's wording (Employment Pass, Blue Card, "citizens only" and so on). A search can show all jobs, hide those that rule out foreign hires, or keep only those that say they arrange it.
 - **Fit scores:** free keyword score for every job, optional Claude scoring of the top 10.
 - **Applying:** cover letter drafts, form filling on Greenhouse, Lever and Ashby, an email draft where the advert asks for one, and an application log. **It never presses submit.**
 - **Tracker:** drag jobs between saved, applied, interview, offer and rejected, with CSV download.
-- **Companies:** remote-friendly companies from [remoteintech/remote-jobs](https://github.com/remoteintech/remote-jobs), with openings where a supported board is found.
+- **Companies:** remote-friendly companies from [remoteintech/remote-jobs](https://github.com/remoteintech/remote-jobs), and companies that help you relocate from [tech-jobs-with-relocation](https://github.com/AndrewStetsenko/tech-jobs-with-relocation), with openings where a supported board is found.
 - **Freelance:** search links for Freelancer.com and Upwork. Listings are not collected, because Freelancer.com's [user agreement](https://www.freelancer.com/about/terms) does not allow it without written permission.
 
 ## Not built yet

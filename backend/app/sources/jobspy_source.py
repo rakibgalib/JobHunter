@@ -2,8 +2,10 @@ import random
 import time
 
 from jobspy import scrape_jobs
+from jobspy.model import Country
 
 from ..schemas import Filters
+from . import jooble_source, relocate_source
 
 SINGLE_COUNTRY = {
     "zip_recruiter": {"usa", "canada"},
@@ -11,17 +13,56 @@ SINGLE_COUNTRY = {
     "hellowork": {"france"},
     "bdjobs": {"bangladesh"},
 }
+# these pick their website from the country, so they need one JobSpy knows.
+# "seek" also searches JobStreet (Malaysia, Singapore, Indonesia, Philippines) and JobsDB (Thailand, Hong Kong).
+NEEDS_COUNTRY = {"indeed", "glassdoor", "seek"}
+# their search results carry no advert text, which the visa and keyword filters read
+NO_DESCRIPTION = {"linkedin", "glassdoor", "bdjobs", "naukri", "bayt", "seek", "hellowork"}
 
 
-def search(f: Filters, scrape=scrape_jobs, pause=time.sleep, report=lambda site, state: None):
-    """Return (rows, messages). One failing site never stops the others."""
+def _country(name: str) -> Country | None:
+    try:
+        return Country(name)
+    except ValueError:
+        return None
+
+
+def _own(site: str, f: Filters, fetch, pause, report) -> tuple[list[dict], list[str]]:
+    """Sites JobSpy does not cover, with their own module in this package."""
+    module, error = {
+        "jooble": (jooble_source, jooble_source.JoobleError),
+        "relocate_me": (relocate_source, relocate_source.RelocateError),
+    }[site]
+    rows: list[dict] = []
+    report(site, "searching")
+    for term in f.search_terms:  # job types are filtered locally, to spend fewer requests
+        try:
+            rows += module.search(f, term, fetch, lambda: pause(random.uniform(1, 2)))
+        except error as exc:
+            report(site, "skipped" if str(exc).startswith("skipped") else "failed")
+            return rows, [f"{site}: {exc}"]
+        pause(random.uniform(1, 2))
+    report(site, "done")
+    return rows, []
+
+
+def search(f: Filters, scrape=scrape_jobs, pause=time.sleep, report=lambda site, state: None, fetch=None):
+    """Return (rows, messages). One failing site never stops the others.
+    fetch replaces the network call of the sites in _own, for tests."""
     rows: list[dict] = []
     messages: list[str] = []
+    country = _country(f.country)
+    needs_text = f.visa != "any" or bool(f.include_keywords or f.exclude_keywords)
     for site in f.sites:
         report(site, "waiting")
     for site in f.sites:
+        if site in ("jooble", "relocate_me"):
+            found, problems = _own(site, f, fetch, pause, report)
+            rows += found
+            messages += problems
+            continue
         allowed = SINGLE_COUNTRY.get(site)
-        if allowed and f.country.lower() not in allowed:
+        if (allowed and f.country.strip().lower() not in allowed) or (site in NEEDS_COUNTRY and country is None):
             messages.append(f"{site}: skipped, it does not cover {f.country}")
             report(site, "skipped")
             continue
@@ -41,7 +82,11 @@ def search(f: Filters, scrape=scrape_jobs, pause=time.sleep, report=lambda site,
                         is_remote=f.remote_only,
                         hours_old=f.hours_old,
                         results_wanted=f.results_wanted,
-                        country_indeed=f.country,
+                        # JobSpy rejects the whole search for a country it does not know,
+                        # even on sites that ignore it, such as bdjobs for Bangladesh
+                        country_indeed=country or Country.USA,
+                        # one extra request per job, so only when a filter needs the text
+                        fetch_description=needs_text and site in NO_DESCRIPTION,
                         verbose=0,
                     )
                 except Exception as exc:  # scrapers raise many unrelated types

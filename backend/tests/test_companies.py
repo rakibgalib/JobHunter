@@ -31,6 +31,25 @@ def archive():
     return out.getvalue()
 
 
+# the shape of the real README, rows copied from it
+README = """# 📝 Resume preparation
+| Not | a | https://company.example |
+# 🏢 Companies hiring internationally
+| Company name | Location(s) | Careers page |
+|-------|--------------|---------------|
+| BandLab | Singapore 🇸🇬 | https://www.bandlab.com/careers |
+| Byborg Enterprises | Luxembourg 🇱🇺 <br> Budapest 🇭🇺| https://careers.smartrecruiters.com/DoclerHolding |
+# 🗣 Job interviews
+""".encode()
+
+
+def test_relocation_list_reads_only_the_companies_table():
+    companies = directory.parse_relocation(README.decode())
+    assert [c["slug"] for c in companies] == ["relocate-bandlab", "relocate-byborg-enterprises"]
+    assert companies[1]["remote_policy"].endswith("Luxembourg 🇱🇺, Budapest 🇭🇺")
+    assert companies[0]["careers_url"] == "https://www.bandlab.com/careers"
+
+
 @pytest.mark.parametrize("text, expected", [
     ("https://boards.greenhouse.io/circleci/jobs/1", "greenhouse:circleci"),
     ('<script src="https://boards.greenhouse.io/embed/job_board/js?for=acme"></script>', "greenhouse:acme"),
@@ -55,8 +74,10 @@ def test_greenhouse_html_becomes_text():
 
 def test_sync_rank_and_check_stores_only_relevant_openings(tmp_path, monkeypatch):
     client = TestClient(create_app(make_session_factory(f"sqlite:///{tmp_path / 't.db'}"), False))
-    monkeypatch.setattr(directory, "download", archive)
-    assert client.post("/api/companies/sync").json() == {"companies": 2}
+    monkeypatch.setattr(directory, "download", lambda url=directory.ARCHIVE: archive() if url == directory.ARCHIVE else README)
+    assert client.post("/api/companies/sync").json() == {"companies": 4}
+    relocating = client.get("/api/companies", params={"region": "relocation"}).json()
+    assert [c["title"] for c in relocating["items"]] == ["BandLab", "Byborg Enterprises"]
     client.put("/api/profile", json=PROFILE)
     assert client.get("/api/companies").json()["items"][0]["matched"] == ["python"]
 

@@ -44,7 +44,22 @@ def test_normalize_treats_nan_as_missing():
     ("We offer visa sponsorship", "yes"),
     ("We are unable to offer visa sponsorship", "no"),
     ("We do not sponsor visas", "no"),
+    ("Applicants who do not require OKX's sponsorship of a visa", "no"),
     ("Great team", "unknown"),
+    ("The company will apply for your Employment Pass", "yes"),
+    ("We help you with the work permit and visa process", "yes"),
+    ("Work permit support and relocation provided", "yes"),
+    ("Foreigners are welcome to apply", "yes"),
+    ("We support your Blue Card application", "yes"),
+    ("We are a recognised sponsor for highly skilled migrants", "yes"),
+    ("You must apply for your own visa", "unknown"),
+    ("Visa sponsorship is not available.", "no"),
+    ("Malaysian Citizens Only", "no"),
+    ("Malaysians only", "no"),
+    ("Open to Singaporeans only", "no"),
+    ("You must be a Canadian citizen or permanent resident", "no"),
+    ("Candidates must have the right to work in the UK", "no"),
+    ("Visa holders welcome, but we provide no visa help", "no"),
 ])
 def test_visa_flag(text, expected):
     assert visa_flag(text) == expected
@@ -58,10 +73,92 @@ def test_visa_flag(text, expected):
     ({"job_types": ["parttime"]}, False),
     ({"min_salary": 200000}, False),
     ({"min_salary": 200000, "salary_currency": "EUR"}, True),
-    ({"visa_only": True}, False),
+    ({"visa": "sponsors"}, False),
+    ({"visa": "open"}, True),
 ])
 def test_filters(changes, expected):
     assert passes(normalize(row()), filters(**changes)) is expected
+
+
+@pytest.mark.parametrize("text, visa, expected", [
+    ("Malaysians only", "open", False),
+    ("Malaysians only", "any", True),
+    ("We will apply for your Employment Pass", "sponsors", True),
+])
+def test_visa_modes(text, visa, expected):
+    assert passes(normalize(row(description=text)), filters(visa=visa)) is expected
+
+
+def test_searches_saved_before_the_visa_choice_still_load():
+    assert Filters(**{"search_terms": ["x"], "visa_only": True}).visa == "sponsors"
+    assert Filters(**{"search_terms": ["x"], "visa_only": False}).visa == "any"
+
+
+CARD = """<li class="job-slot"><div class="job-card"><div class="job-card__info">
+<p class="job-card__fact"><svg><path d="M1"/></svg>
+        {country}
+      </p><p class="job-card__fact"><svg></svg> HENNGE </p></div>
+<div class="job-card__title"><a href="{link}" class="block"><b>Engineer</b> in Tokyo</a></div></div></li>"""
+POSTING = """<script type="application/ld+json">{"@type": "BreadcrumbList"}</script>
+<script type="application/ld+json">{"@type": "JobPosting", "title": "Senior Software Engineer (Backend &amp; Infra)",
+"description": "<p>Build things. We do not sponsor visas.</p>", "datePosted": "2026-12-01", "employmentType": "FULL_TIME",
+"hiringOrganization": {"@type": "Organization", "name": "HENNGE"},
+"jobLocation": {"@type": "Place", "address": {"addressLocality": "Tokyo", "addressCountry": "Japan"}}}</script>"""
+
+
+def test_relocate_me_reads_cards_then_job_pages_in_the_wanted_country():
+    pages = {
+        "https://relocate.me/international-jobs/backend-developer":
+            CARD.format(country="Japan", link="/japan/tokyo/hennge/senior-engineer-10241")
+            + CARD.format(country="Spain", link="/spain/barcelona/x/dev-10300"),
+        "https://relocate.me/japan/tokyo/hennge/senior-engineer-10241": POSTING,
+    }
+    asked = []
+
+    def get(url):
+        asked.append(url)
+        return pages.get(url, "")
+
+    rows, messages = jobspy_source.search(
+        filters(search_terms=["Backend Developer"], country="japan", sites=["relocate_me"]), pause=lambda _: None, fetch=get
+    )
+    assert messages == [] and len(rows) == 1
+    assert not any("barcelona" in url for url in asked)  # other countries cost no request
+    job = normalize(rows[0])
+    assert (job["title"], job["company"], job["location"], job["job_type"], job["date_posted"]) == (
+        "Senior Software Engineer (Backend & Infra)", "HENNGE", "Tokyo, Japan", "fulltime", "2026-12-01")
+    assert job["visa"] == "no"  # the advert's own refusal wins over the board's promise
+    assert normalize(dict(rows[0], description="Build things.\n\n" + rows[0]["description"].split("\n\n")[-1]))["visa"] == "yes"
+
+
+def test_jooble_uses_the_key_for_that_country(monkeypatch):
+    monkeypatch.setenv("JOOBLE_KEYS", "my:KEYMY,sg:KEYSG")
+    sent = []
+
+    def post(url, body):
+        sent.append((url, body))
+        return {"totalCount": 1, "jobs": [{
+            "id": 7, "title": "<b>Backend</b> Developer", "company": "Snappymob", "location": "Kuala Lumpur",
+            "snippet": "Employer-Sponsored Work Visa: full visa sponsorship&nbsp;", "type": "Full-time",
+            "link": "https://my.jooble.org/desc/7", "updated": "2026-12-09T10:00:00.000"}]}
+
+    rows, messages = jobspy_source.search(
+        filters(country="malaysia", sites=["jooble"], visa="sponsors"), pause=lambda _: None, fetch=post
+    )
+    assert sent[0][0] == "https://my.jooble.org/api/KEYMY"
+    assert sent[0][1]["location"] == "malaysia"
+    job = normalize(rows[0])
+    assert (job["title"], job["job_type"], job["visa"], job["date_posted"]) == (
+        "Backend Developer", "fulltime", "yes", "2026-12-09")
+    assert messages == []
+
+
+def test_jooble_without_a_key_for_the_country_says_so(monkeypatch):
+    monkeypatch.setenv("JOOBLE_KEYS", "my:KEYMY")
+    rows, messages = jobspy_source.search(
+        filters(country="germany", sites=["jooble"]), pause=lambda _: None, fetch=lambda *_: {}
+    )
+    assert rows == [] and "de.jooble.org" in messages[0]
 
 
 def test_old_jobs_are_dropped():
@@ -80,6 +177,35 @@ def test_source_isolates_failures_and_skips_wrong_country():
     assert len(rows) == 1
     assert any("blocked" in m for m in messages)
     assert any(m.startswith("bdjobs: skipped") for m in messages)
+
+
+def test_country_jobspy_does_not_know_still_searches_sites_that_cover_it():
+    calls = {}
+
+    def scrape(site_name, **kw):
+        calls[site_name] = kw
+        return pd.DataFrame([row(site=site_name)])
+
+    rows, messages = jobspy_source.search(
+        filters(country="Bangladesh", sites=["indeed", "bdjobs", "linkedin"]), scrape=scrape, pause=lambda _: None
+    )
+    assert set(calls) == {"bdjobs", "linkedin"}
+    assert calls["linkedin"]["location"] == "Bangladesh"
+    assert any(m.startswith("indeed: skipped") for m in messages)
+    assert len(rows) == 2
+
+
+def test_advert_text_is_fetched_only_when_a_filter_reads_it():
+    calls = {}
+
+    def scrape(site_name, **kw):
+        calls[site_name] = kw["fetch_description"]
+        return pd.DataFrame([row(site=site_name)])
+
+    jobspy_source.search(filters(sites=["indeed", "linkedin"]), scrape=scrape, pause=lambda _: None)
+    assert calls == {"indeed": False, "linkedin": False}
+    jobspy_source.search(filters(sites=["indeed", "linkedin"], visa="open"), scrape=scrape, pause=lambda _: None)
+    assert calls == {"indeed": False, "linkedin": True}
 
 
 def test_run_stores_once_and_api_lists_it(tmp_path):

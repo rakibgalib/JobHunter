@@ -9,6 +9,9 @@ export const pay = (job) => {
   return values.length ? `${job.currency} ${values.join(' – ')} / year` : ''
 }
 
+// whether the advert says the employer arranges your work permit or visa
+export const visa = (job) => ({ yes: 'sponsors visa', no: 'no visa sponsorship', unknown: 'visa not mentioned' })[job.visa] ?? ''
+
 export function Reactor({ busy, state = 'idle' }) {
   return (
     <svg className={`reactor ${state}${busy ? ' busy' : ''}`} viewBox="0 0 200 200" aria-hidden="true">
@@ -67,7 +70,7 @@ export function JobDrawer({ job, onClose, children, applyNow = false }) {
         <button onClick={() => dialog.current.close()}>Close</button>
       </div>
       {job.score !== null && <p className="reason"><Fit score={job.score} /> {job.score_reason} <span className="muted">({job.scored_by})</span></p>}
-      <Tags items={[job.site, job.job_type, job.is_remote && 'remote', pay(job), job.visa !== 'unknown' && `visa: ${job.visa}`, job.date_posted]} />
+      <Tags items={[job.site, job.job_type, job.is_remote && 'remote', pay(job), visa(job), job.date_posted]} />
       <div className="actions">
         {children}
         {!applying && <button onClick={() => setApplying(true)}>Prepare application</button>}

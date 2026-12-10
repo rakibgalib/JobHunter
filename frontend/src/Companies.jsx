@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from './api.js'
 
-const REGIONS = ['worldwide', 'asia-pacific', 'europe', 'americas', 'americas-europe', 'other']
+const REGIONS = ['relocation', 'worldwide', 'asia-pacific', 'europe', 'americas', 'americas-europe', 'other']
 const PAGE = 30
 const web = (url) => /^https?:\/\//i.test(url)
 
@@ -58,7 +58,10 @@ export default function Companies() {
 
   return (
     <section>
-      <p>Remote-friendly companies from the community list remoteintech/remote-jobs. Details can be out of date.</p>
+      <p>
+        Remote-friendly companies from the community list remoteintech/remote-jobs, and companies that hire from abroad
+        and help you relocate (region “relocation”) from AndrewStetsenko/tech-jobs-with-relocation. Details can be out of date.
+      </p>
       <div className="toolbar">
         <input type="search" aria-label="Company name" placeholder="Company name" value={query.q} onChange={(e) => change({ q: e.target.value })} />
         <select aria-label="Region" value={query.region} onChange={(e) => change({ region: e.target.value })}>

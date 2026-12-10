@@ -1,7 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from './api.js'
 
-const SITES = ['indeed', 'linkedin', 'glassdoor', 'zip_recruiter', 'bdjobs', 'naukri', 'bayt', 'seek', 'hellowork']
+const SITES = ['indeed', 'linkedin', 'glassdoor', 'zip_recruiter', 'bdjobs', 'naukri', 'bayt', 'seek', 'hellowork', 'jooble', 'relocate_me']
+const SITE_NAMES = {
+  indeed: 'Indeed', linkedin: 'LinkedIn', glassdoor: 'Glassdoor', zip_recruiter: 'ZipRecruiter', bdjobs: 'Bdjobs',
+  naukri: 'Naukri', bayt: 'Bayt', seek: 'JobStreet / JobsDB / SEEK', hellowork: 'HelloWork', jooble: 'Jooble',
+  relocate_me: 'Relocate.me',
+}
+const VISA = [
+  ['any', 'Show all jobs'],
+  ['open', 'Hide jobs that rule out foreign hires ("citizens only", "no sponsorship")'],
+  ['sponsors', 'Only jobs that say they arrange your work permit or visa'],
+]
 const TYPES = ['fulltime', 'parttime', 'contract', 'internship', 'temporary']
 const LISTS = ['search_terms', 'include_keywords', 'exclude_keywords', 'exclude_companies']
 
@@ -9,7 +19,7 @@ const EMPTY = {
   name: '', interval_hours: 0, search_terms: '', sites: ['indeed', 'linkedin'], country: 'usa', location: '',
   distance: 50, job_types: [], remote_only: false, hours_old: 72, results_wanted: 20, include_keywords: '',
   exclude_keywords: '', exclude_companies: '', min_salary: '', salary_currency: 'USD', hide_no_salary: false,
-  visa_only: false,
+  visa: 'any',
 }
 
 const toForm = (search) => ({
@@ -108,7 +118,7 @@ export default function Searches({ newTerm }) {
       <input type="checkbox" checked={form[name]} onChange={(e) => setForm({ ...form, [name]: e.target.checked })} /> {label}
     </label>
   )
-  const group = (name, legend, options) => (
+  const group = (name, legend, options, names = {}) => (
     <fieldset>
       <legend>{legend}</legend>
       {options.map((option) => (
@@ -120,7 +130,7 @@ export default function Searches({ newTerm }) {
               setForm({ ...form, [name]: e.target.checked ? [...form[name], option] : form[name].filter((v) => v !== option) })
             }
           />{' '}
-          {option}
+          {names[option] ?? option}
         </label>
       ))}
     </fieldset>
@@ -196,13 +206,26 @@ export default function Searches({ newTerm }) {
             </select>
           </label>
         </div>
-        {group('sites', 'Sites', SITES)}
+        {group('sites', 'Sites', SITES, SITE_NAMES)}
+        <p className="meta">
+          JobStreet covers Malaysia, Singapore, Indonesia and the Philippines; JobsDB covers Thailand and Hong Kong.
+          Jooble needs a key for each country on the Settings page. Relocate.me lists jobs that come with relocation
+          and visa support; its jobs are often weeks old, so leave “Posted within” empty for it.
+        </p>
         {group('job_types', 'Job types (none ticked means all)', TYPES)}
         <fieldset>
           <legend>Options</legend>
           {checkbox('remote_only', 'Remote only')}
           {checkbox('hide_no_salary', 'Hide jobs with no pay listed')}
-          {checkbox('visa_only', 'Only jobs mentioning visa or relocation support')}
+        </fieldset>
+        <fieldset>
+          <legend>Work permit and visa</legend>
+          {VISA.map(([value, label]) => (
+            <label className="check" key={value}>
+              <input type="radio" name="visa" value={value} checked={form.visa === value} onChange={() => setForm({ ...form, visa: value })} /> {label}
+            </label>
+          ))}
+          <p className="meta">Most adverts never mention it, even when the employer would arrange it, so the middle choice keeps those.</p>
         </fieldset>
         <button type="submit" className="primary">{editing ? 'Save changes' : 'Create search'}</button>
         {editing && <button type="button" onClick={reset}>Cancel</button>}

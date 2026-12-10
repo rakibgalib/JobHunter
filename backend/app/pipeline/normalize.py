@@ -3,13 +3,27 @@ from datetime import date
 
 ANNUAL_FACTOR = {"yearly": 1, "monthly": 12, "weekly": 52, "daily": 260, "hourly": 2080}
 
+# "visa" here means the employer arranges your work permit or visa, by whatever local name
+PERMIT = (r"(work|working) (permit|pass|visa)s?|employment pass(es)?|visas?|blue card|"
+          r"kitas|lmia|h-?1b|skilled worker visa|immigration")
+LOCALS = r"(malaysians?|singaporeans?|indonesians?|thais?|canadians?|americans?|citizens?|permanent residents?|PRs?|locals?)"
 VISA_NO = re.compile(
-    r"(no|not|unable to|cannot|can't|won't|will not|do(es)? not)\s+(\w+\s+){0,3}"
-    r"(sponsor|sponsorship|visa)|without (visa )?sponsorship",
+    r"(no|not|unable to|cannot|can't|won't|will not|do(es)? not)\s+([\w'’]+\s+){0,3}"
+    r"(sponsor|sponsorship|visa)|without (visa )?sponsorship|"
+    rf"\b{LOCALS}\s+only\b|\bonly\s+(open\s+to\s+)?{LOCALS}\b|"
+    r"must (be|have|hold) ([\w'’]+\s+){0,3}(citizen|permanent resident|right to work|work authori[sz]ation)|"
+    r"(current|existing|valid) right to work|"
+    rf"\b(sponsorship|{PERMIT})\s+([\w'’]+\s+){{0,3}}(is|are)\s+(not|unavailable)\b",
     re.I,
 )
 VISA_YES = re.compile(
-    r"visa sponsorship|sponsor(s|ing)? (your |a |work )?visas?|relocation (package|support|assistance)",
+    r"visa sponsorship|sponsor(s|ing)? (your |a |work )?visas?|relocation (package|support|assistance|provided)|"
+    rf"\b(help|assist|support|sponsor|provide|arrange|handle|cover)\w*\s+([\w'’]+\s+){{0,4}}({PERMIT})\b|"
+    rf"\b(we|the company|the employer|employer)\s+(will\s+)?(apply|process)\w*\s+([\w'’]+\s+){{0,3}}({PERMIT})\b|"
+    rf"\b({PERMIT})\s+([\w'’]+\s+){{0,2}}(support|assistance|sponsorship|provided|arranged|application support)\b|"
+    r"\b(open to|welcome)\s+(foreigners|foreign (candidates|applicants|nationals)|expats|international (candidates|applicants))|"
+    r"\b(foreigners|expats|international (candidates|applicants))\s+(are\s+)?(welcome|encouraged to apply)|"
+    r"highly skilled migrant|kennis ?migrant|recogni[sz]ed sponsor",
     re.I,
 )
 

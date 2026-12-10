@@ -22,7 +22,9 @@ def passes(job: dict, f: Filters, today: date | None = None) -> bool:
         return False
     if f.remote_only and not job["is_remote"]:
         return False
-    if f.visa_only and job["visa"] != "yes":
+    if f.visa == "sponsors" and job["visa"] != "yes":
+        return False
+    if f.visa == "open" and job["visa"] == "no":
         return False
 
     top = job["salary_max"] or job["salary_min"]

@@ -1,4 +1,5 @@
-"""Company list from github.com/remoteintech/remote-jobs (ISC licence)."""
+"""Company lists: remote-friendly ones from github.com/remoteintech/remote-jobs (ISC licence),
+and ones that help you relocate from github.com/AndrewStetsenko/tech-jobs-with-relocation (CC0)."""
 
 import io
 import re
@@ -8,12 +9,45 @@ import urllib.request
 import yaml
 
 ARCHIVE = "https://codeload.github.com/remoteintech/remote-jobs/tar.gz/refs/heads/main"
+RELOCATION = "https://raw.githubusercontent.com/AndrewStetsenko/tech-jobs-with-relocation/main/README.md"
 MAX_BYTES = 30 * 1024 * 1024
+# shown as the region, so the Region menu can list only these companies
+RELOCATION_REGION = "relocation"
 
 
-def download() -> bytes:
-    with urllib.request.urlopen(ARCHIVE, timeout=60) as response:
+def download(url: str = ARCHIVE) -> bytes:
+    with urllib.request.urlopen(url, timeout=60) as response:
         return response.read(MAX_BYTES)
+
+
+def _slug(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+
+
+def parse_relocation(readme: str) -> list[dict]:
+    """Rows of the "Companies hiring internationally" table: | name | locations | careers url |"""
+    companies = {}
+    section = re.search(r"^#[^\n]*Companies hiring internationally[^\n]*\n(.*?)(?=^# |\Z)", readme, re.S | re.M)
+    for line in (section.group(1) if section else "").splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) != 3 or not re.match(r"https?://", cells[2]):
+            continue  # header, separator or anything else
+        name, places, url = cells
+        slug = _slug(name)
+        if not slug:
+            continue
+        places = ", ".join(" ".join(p.split()) for p in re.split(r"<br\s*/?>", places) if p.strip())
+        companies[slug] = {
+            "slug": f"relocate-{slug}",
+            "title": name,
+            "website": "",
+            "careers_url": url,
+            "region": RELOCATION_REGION,
+            "remote_policy": f"Hires from abroad and helps you relocate: {places}"[:300],
+            "size": "",
+            "technologies": [],
+        }
+    return list(companies.values())
 
 
 def parse(archive: bytes) -> list[dict]:

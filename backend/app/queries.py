@@ -8,6 +8,7 @@ from .db import AIScore, Job, Match, ProfileRow, Run, Search
 from .pipeline.run import progress
 from .pipeline.score import fit
 from .profile.models import Profile
+from .schemas import Filters
 
 
 def columns(obj, skip=()) -> dict:
@@ -58,6 +59,8 @@ def job_out(job, score, skip=("description", "key")) -> dict:
 def search_out(session, search) -> dict:
     run = session.scalar(select(Run).where(Run.search_id == search.id).order_by(Run.id.desc()).limit(1))
     return columns(search) | {
+        # in today's shape, so a search saved by an older version edits correctly
+        "filters": Filters(**search.filters).model_dump(),
         "last_run": columns(run) if run else None,
         "running": search.id in progress,
         "progress": dict(progress.get(search.id, {})),
