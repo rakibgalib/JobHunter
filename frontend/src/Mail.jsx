@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from './api.js'
 import { Tags } from './ui.jsx'
+import WhatsApp from './WhatsApp.jsx'
 
 const CATEGORIES = { interview: 'Interview', recruiter: 'Recruiter', client: 'Client', other: 'Other', unsorted: 'Not sorted' }
 const CONNECTED = {
@@ -149,6 +150,7 @@ export default function Mail({ connect }) {
 
   return (
     <section>
+      <h2>Gmail</h2>
       <p role="status">{message}</p>
       {error && <p className="error" role="alert">{error}</p>}
       {!status && !error && <p>Loading…</p>}
@@ -223,6 +225,8 @@ export default function Mail({ connect }) {
           )}
         </>
       )}
+
+      <WhatsApp />
     </section>
   )
 }

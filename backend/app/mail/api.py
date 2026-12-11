@@ -19,6 +19,11 @@ class DraftIn(BaseModel):
     instructions: str = Field("", max_length=1000)
 
 
+class ChatIn(BaseModel):
+    message: str = Field(min_length=1, max_length=6000)
+    instructions: str = Field("", max_length=1000)
+
+
 class EmailStatus(BaseModel):
     status: Literal["new", "done"]
 
@@ -105,6 +110,16 @@ def router(sessions) -> APIRouter:
             return {"sorted": service.sort_unsorted(sessions)}
         except claude.AIError as exc:
             _fail(exc)
+
+    @api.post("/chat-draft")
+    def chat_draft(body: ChatIn):
+        if not claude.available():
+            raise HTTPException(503, f"Drafting needs a {claude.provider()} API key. Add it on the Settings page.")
+        with sessions() as session:
+            try:
+                return {"reply": service.draft_chat(session, body.message, body.instructions)}
+            except claude.AIError as exc:
+                _fail(exc)
 
     @api.get("")
     def list_mail(category: Category | None = None, status: Literal["new", "done"] | None = None, limit: int = 100):

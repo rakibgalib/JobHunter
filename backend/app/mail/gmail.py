@@ -84,7 +84,7 @@ class Gmail:
         try:
             self.access_token = self._token(refresh_token=refresh_token, grant_type="refresh_token")["access_token"]
         except MailError as exc:
-            raise MailError(f"{exc} Gmail may need connecting again on the Mail page.") from exc
+            raise MailError(f"{exc} Gmail may need connecting again on the Messages page.") from exc
 
     def revoke(self, refresh_token: str) -> None:
         try:

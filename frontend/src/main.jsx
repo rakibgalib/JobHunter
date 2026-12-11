@@ -11,7 +11,7 @@ import Settings from './Settings.jsx'
 import Tracker from './Tracker.jsx'
 import './styles.css'
 
-const PAGES = { command: 'Command', jobs: 'Jobs', tracker: 'Tracker', searches: 'Searches', companies: 'Companies', mail: 'Mail', freelance: 'Freelance', profile: 'Profile', settings: 'Settings' }
+const PAGES = { command: 'Command', jobs: 'Jobs', tracker: 'Tracker', searches: 'Searches', companies: 'Companies', mail: 'Messages', freelance: 'Freelance', profile: 'Profile', settings: 'Settings' }
 
 // simple line icons, drawn here so no icon library is needed
 const ICONS = {

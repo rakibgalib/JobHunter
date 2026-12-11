@@ -219,3 +219,19 @@ def test_mail_appears_in_the_morning_summary(app, google):
         session.commit()
         from app import personal
         assert "New email: 1 about interviews." in personal.compose(session)
+
+
+def test_a_whatsapp_reply_is_drafted_for_the_user_to_send(app, google, monkeypatch):
+    sessions, client = app
+    seen = {}
+
+    def ask(system, prompt, output_format):
+        seen["system"], seen["prompt"] = system, prompt
+        return service.Reply(body="  Hi! Yes, I can start next week.  ")
+
+    monkeypatch.setattr(claude, "ask", ask)
+    response = client.post("/api/mail/chat-draft", json={"message": "Can you build our site?", "instructions": "say yes"})
+    assert response.json() == {"reply": "Hi! Yes, I can start next week."}
+    assert "WhatsApp" in seen["system"] and "<message>\nCan you build our site?\n</message>" in seen["prompt"]
+    assert "say yes" in seen["prompt"] and google.sent == []
+    assert client.post("/api/mail/chat-draft", json={"message": ""}).status_code == 422
