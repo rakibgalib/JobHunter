@@ -29,7 +29,7 @@ To start it automatically when you sign in to Windows (add `-Remove` to undo):
 
 ## What it does
 
-- **Assistant:** finds and reads collected jobs, updates the tracker, creates, runs and schedules searches, prepares applications and remembers your preferences. Questions and deletions wait for you under "Waiting for you".
+- **Assistant:** finds and reads collected jobs, updates the tracker, creates, runs and schedules searches, prepares applications, reads mail and drafts replies, changes your settings when you ask, and remembers your preferences. Questions, deletions and emails wait for you under "Waiting for you".
 - **Voice:** push-to-talk and spoken replies on the Command page, in Edge or Chrome.
 - **Daily summary:** new jobs, tracker and anything waiting, in the portal and optionally on Telegram.
 - **Search:** saved searches with filters, on demand or every N hours, with duplicate removal and per-site progress. Sites: JobSpy's (Indeed, LinkedIn, Glassdoor, ZipRecruiter, Bdjobs, Naukri, Bayt, HelloWork, and JobStreet/JobsDB/SEEK for Malaysia, Singapore, Indonesia, the Philippines, Thailand and Hong Kong), Jooble through its official API (a free key per country site, 100 requests a day each), and Relocate.me, read by this app's own scraper in `backend/app/sources/`.
@@ -38,11 +38,12 @@ To start it automatically when you sign in to Windows (add `-Remove` to undo):
 - **Applying:** cover letter drafts, form filling on Greenhouse, Lever and Ashby, an email draft where the advert asks for one, and an application log. **It never presses submit.**
 - **Tracker:** drag jobs between saved, applied, interview, offer and rejected, with CSV download.
 - **Companies:** remote-friendly companies from [remoteintech/remote-jobs](https://github.com/remoteintech/remote-jobs), and companies that help you relocate from [tech-jobs-with-relocation](https://github.com/AndrewStetsenko/tech-jobs-with-relocation), with openings where a supported board is found.
+- **Mail:** Gmail through Google's own sign-in. Mail from the last 7 days (not promotions or social) is fetched every 30 minutes and sorted into interview, recruiter, client and other, each with a short summary. An interview invitation moves the matching applied job to "interview". Replies are drafted, then wait under "Waiting for you", where you edit them; **nothing is sent until you press Send email**. Everything sent is listed on the Mail page, and "Pause everything outgoing" on the Settings page stops all sending.
 - **Freelance:** search links for Freelancer.com and Upwork. Listings are not collected, because Freelancer.com's [user agreement](https://www.freelancer.com/about/terms) does not allow it without written permission.
 
 ## Not built yet
 
-Gmail, WhatsApp, a "Jarvis" wake word, a hybrid work filter and multiple profiles.
+WhatsApp, a "Jarvis" wake word, a hybrid work filter and multiple profiles.
 
 ## Keys and Telegram
 
@@ -57,6 +58,16 @@ For Telegram:
 3. Open `https://api.telegram.org/bot<token>/getUpdates` and copy `chat.id`.
 4. Save both on the Settings page, then press "Send test message" on the Searches page.
 
+For Gmail (once, about ten minutes):
+
+1. At console.cloud.google.com create a project and enable the **Gmail API**.
+2. In **Google Auth Platform**, choose **External** and add your Gmail address as a test user.
+3. Under **Clients**, create a **Web application** client with the redirect URI `http://127.0.0.1:8000/api/mail/callback` (the Mail page shows the exact address).
+4. Save its client id and secret on the Settings page, then press **Connect Gmail** on the Mail page.
+5. While the app is in "Testing", Google ends the sign-in after 7 days. To stay connected, press **Publish app**; Google then warns that the app is not verified, which is expected for an app only you use.
+
+The portal asks only to read mail and to send; it cannot delete or change your mail. The sign-in token is encrypted with Windows (DPAPI), so only your Windows account on this computer can use it; on a new computer, connect again.
+
 ## Privacy
 
 Data stays in `backend/data/` on this computer, with these exceptions:
@@ -64,6 +75,7 @@ Data stays in `backend/data/` on this computer, with these exceptions:
 - **The AI provider (Claude, or OpenRouter and the model's maker; may be billed, and some free models keep what you send):** your messages, remembered preferences, profile and the job adverts needed to answer. CV text is sent when you choose to read it with Claude, with emails, phone numbers and links removed.
 - **Voice:** while you talk, the browser sends the audio to its maker's speech service.
 - **Telegram:** alerts and the summary, if you turn them on.
+- **Gmail:** mail is read from Google, and the text of each new email is sent to the AI provider to sort it and to draft replies you ask for.
 - **Application forms:** your details and CV, to the employer's form when you press "Fill the form".
 
 ## Develop

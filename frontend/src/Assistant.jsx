@@ -73,7 +73,8 @@ export default function Assistant({ onBusy, onChange, voice, sendRef, onReady })
     const answer = (answers[item.id] ?? '').trim()
     setError('')
     try {
-      await api(`/approvals/${item.id}`, 'POST', { decision, answer })
+      const body = item.kind === 'send_email' ? (answers[item.id] ?? item.data.body) : undefined
+      await api(`/approvals/${item.id}`, 'POST', { decision, answer: item.kind === 'send_email' ? '' : answer, body })
       await loadHeld()
       onChange()
       if (item.kind === 'question' && decision === 'approve' && info?.available) send(`My answer to your question “${item.text}”: ${answer}`)
@@ -94,10 +95,16 @@ export default function Assistant({ onBusy, onChange, voice, sendRef, onReady })
               <li key={item.id}>
                 <p>{item.text}</p>
                 <form className="plain actions" onSubmit={(e) => { e.preventDefault(); decide(item, 'approve') }}>
+                  {item.kind === 'send_email' && (
+                    <label className="grow">
+                      Reply to {item.data.to}, edit it before sending
+                      <textarea rows={8} required maxLength={20000} value={answers[item.id] ?? item.data.body} onChange={(e) => setAnswers({ ...answers, [item.id]: e.target.value })} />
+                    </label>
+                  )}
                   {item.kind === 'question' && (
                     <input aria-label={`Answer to: ${item.text}`} required value={answers[item.id] ?? ''} onChange={(e) => setAnswers({ ...answers, [item.id]: e.target.value })} />
                   )}
-                  <button type="submit" className="primary" disabled={busy}>{item.kind === 'question' ? 'Send answer' : 'Approve'}</button>
+                  <button type="submit" className="primary" disabled={busy}>{{ question: 'Send answer', send_email: 'Send email' }[item.kind] ?? 'Approve'}</button>
                   <button type="button" disabled={busy} onClick={() => decide(item, 'reject')}>{item.kind === 'question' ? 'Dismiss' : 'Reject'}</button>
                 </form>
               </li>

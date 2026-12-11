@@ -6,6 +6,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from ..db import Approval, Search
+from ..mail import gmail
+from ..mail import service as mail
 from ..profile import claude
 from ..queries import columns, delete_search
 from . import agent
@@ -19,12 +21,14 @@ class Message(BaseModel):
 class Decision(BaseModel):
     decision: Literal["approve", "reject"]
     answer: str = Field("", max_length=2000)
+    body: str | None = Field(None, max_length=20000)  # a send_email reply as you edited it
 
 
 def router(sessions) -> APIRouter:
     api = APIRouter(prefix="/api")
     state = {"conversation": agent.Conversation()}  # one user, kept until restart or clear
     busy = threading.Lock()
+    deciding = threading.Lock()
 
     @api.get("/assistant")
     def history():
@@ -53,7 +57,8 @@ def router(sessions) -> APIRouter:
 
     @api.post("/approvals/{approval_id}")
     def decide(approval_id: int, body: Decision):
-        with sessions() as session:
+        # one decision at a time, so a double click cannot send an email twice
+        with deciding, sessions() as session:
             item = session.get(Approval, approval_id)
             if item is None or item.status != "pending":
                 raise HTTPException(404, "not waiting any more")
@@ -63,6 +68,17 @@ def router(sessions) -> APIRouter:
                 search = session.get(Search, item.data["search_id"])
                 if search:
                     delete_search(session, search)
+            if item.kind == "send_email" and body.decision == "approve":
+                try:
+                    mail.send_approved(session, item, body.body)
+                except mail.Paused as exc:
+                    raise HTTPException(409, str(exc)) from exc
+                except ValueError as exc:
+                    raise HTTPException(400, str(exc)) from exc
+                except (gmail.MailError, OSError) as exc:
+                    raise HTTPException(502, f"Not sent: {exc}") from exc
+                if body.body is not None:
+                    item.data = {**item.data, "body": body.body.strip()}
             item.status = "approved" if body.decision == "approve" else "rejected"
             item.answer = body.answer.strip()
             session.commit()

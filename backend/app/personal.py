@@ -11,11 +11,12 @@ from sqlalchemy import func, select
 
 from . import config, notify
 from .profile import claude
-from .db import Approval, Briefing, Job, Memory, Search, SettingsRow, utcnow
+from .db import Approval, Briefing, Email, Job, Memory, Search, SettingsRow, utcnow
 from .queries import columns, ranked_jobs, search_out
 
 log = logging.getLogger(__name__)
-KEYS = ("ANTHROPIC_API_KEY", "OPENROUTER_API_KEY", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "JOOBLE_KEYS")
+KEYS = ("ANTHROPIC_API_KEY", "OPENROUTER_API_KEY", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "JOOBLE_KEYS",
+        "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET")
 MAX_MEMORIES = 50
 
 
@@ -29,6 +30,7 @@ class Settings(BaseModel):
     briefing_on: bool = True
     briefing_time: str = Field("08:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     briefing_telegram: bool = False
+    outgoing_paused: bool = False  # on: nothing is sent, even when approved
 
 
 class MemoryIn(BaseModel):
@@ -51,6 +53,8 @@ class Keys(BaseModel):
     TELEGRAM_BOT_TOKEN: str | None = None
     TELEGRAM_CHAT_ID: str | None = None
     JOOBLE_KEYS: str | None = None  # country:key pairs, such as my:KEY,sg:KEY
+    GOOGLE_CLIENT_ID: str | None = None  # Gmail sign-in, from Google Cloud
+    GOOGLE_CLIENT_SECRET: str | None = None
 
     @field_validator("*")
     @classmethod
@@ -134,6 +138,12 @@ def compose(session) -> str:
                if counts.get(name)]
     if tracked:
         lines.append("In your tracker: " + ", ".join(tracked) + ".")
+    mail = dict(session.execute(
+        select(Email.category, func.count()).where(Email.status == "new", Email.received_at >= since).group_by(Email.category)
+    ).all())
+    waiting = [f"{mail[c]} {label}" for c, label in (("interview", "about interviews"), ("recruiter", "from recruiters"), ("client", "from clients")) if mail.get(c)]
+    if waiting:
+        lines.append("New email: " + ", ".join(waiting) + ".")
     held = session.scalar(select(func.count()).select_from(Approval).where(Approval.status == "pending"))
     if held:
         lines.append(f"{held} thing{' is' if held == 1 else 's are'} waiting for your decision.")

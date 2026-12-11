@@ -99,7 +99,7 @@ class Approval(Base):
     """Something the assistant is holding until you decide."""
     __tablename__ = "approvals"
     id: Mapped[int] = mapped_column(primary_key=True)
-    kind: Mapped[str]  # question | delete_search
+    kind: Mapped[str]  # question | delete_search | send_email
     text: Mapped[str]
     data: Mapped[dict] = mapped_column(JSON, default=dict)
     status: Mapped[str] = mapped_column(default="pending")  # pending | approved | rejected
@@ -141,6 +141,46 @@ class Application(Base):
     questions: Mapped[list] = mapped_column(JSON, default=list)
     filled: Mapped[list] = mapped_column(JSON, default=list)
     updated_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class MailAccount(Base):
+    """The connected Gmail account. Its refresh token is encrypted for this Windows user (DPAPI)."""
+    __tablename__ = "mail_account"
+    id: Mapped[int] = mapped_column(primary_key=True)  # always 1
+    address: Mapped[str]
+    token: Mapped[str]  # base64 of the encrypted refresh token
+    connected_at: Mapped[datetime] = mapped_column(default=utcnow)
+    synced_at: Mapped[datetime | None]
+
+
+class Email(Base):
+    __tablename__ = "emails"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    gmail_id: Mapped[str] = mapped_column(unique=True)
+    thread_id: Mapped[str]
+    message_id: Mapped[str]  # the Message-ID header, for replies
+    references: Mapped[str] = mapped_column(default="")
+    sender: Mapped[str]
+    reply_to: Mapped[str] = mapped_column(default="")
+    subject: Mapped[str]
+    body: Mapped[str]
+    received_at: Mapped[datetime]
+    category: Mapped[str] = mapped_column(default="unsorted")  # recruiter | client | interview | other | unsorted
+    summary: Mapped[str] = mapped_column(default="")
+    job_id: Mapped[int | None] = mapped_column(ForeignKey("jobs.id", ondelete="SET NULL"))
+    status: Mapped[str] = mapped_column(default="new")  # new | done
+
+
+class SentMail(Base):
+    """Everything sent from the portal, for the activity log."""
+    __tablename__ = "sent_mail"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email_id: Mapped[int | None]
+    to: Mapped[str]
+    subject: Mapped[str]
+    body: Mapped[str]
+    gmail_id: Mapped[str]
+    sent_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
 class ProfileRow(Base):

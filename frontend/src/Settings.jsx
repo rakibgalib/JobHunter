@@ -9,6 +9,8 @@ const KEYS = [
   ['TELEGRAM_CHAT_ID', 'Telegram chat id'],
   // one key per Jooble country site; saving replaces the whole list
   ['JOOBLE_KEYS', 'Jooble keys, one per country, such as my:KEY, sg:KEY'],
+  ['GOOGLE_CLIENT_ID', 'Google client id (for Gmail)'],
+  ['GOOGLE_CLIENT_SECRET', 'Google client secret (for Gmail)'],
 ]
 
 export default function Settings() {
@@ -119,6 +121,9 @@ export default function Settings() {
             {check('briefing_telegram', 'Also send it to Telegram', { disabled: !form.briefing_telegram && !(keys.TELEGRAM_BOT_TOKEN && keys.TELEGRAM_CHAT_ID) })}
           </div>
           <p className="muted">The portal must be running. If this computer was off at that time, the summary is made when the portal next starts.</p>
+          <h2>Sending</h2>
+          <div className="actions">{check('outgoing_paused', 'Pause everything outgoing')}</div>
+          <p className="muted">When this is on, nothing is sent, even a reply you approve. Approved items stay waiting until you switch it off.</p>
           <p><button type="submit" className="primary">Save settings</button></p>
         </form>
       )}

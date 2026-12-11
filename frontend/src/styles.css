@@ -161,3 +161,12 @@ form > button { margin-right: 8px; }
 .apply textarea { width: 100%; resize: vertical; }
 pre { white-space: pre-wrap; font: inherit; border-top: 1px solid var(--line); padding-top: 12px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* mail and email approvals */
+.grow { display: flex; flex-direction: column; gap: 4px; flex: 1 1 260px; min-width: 0; font-size: 13px; color: var(--muted); }
+.grow input, .grow textarea { width: 100%; color: var(--text); font-size: 14px; }
+.grow textarea { resize: vertical; }
+.approvals .grow { flex-basis: 100%; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: 13px; background: var(--well); padding: 1px 5px; border-radius: 4px; word-break: break-all; }
+.panel.box { padding: 12px 16px; margin-bottom: 12px; }
+.panel.box h2 { margin-top: 4px; }
