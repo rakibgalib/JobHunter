@@ -77,6 +77,12 @@ def load(session) -> Settings:
     return Settings(**row.data) if row else Settings()
 
 
+def save(session, settings: Settings) -> Settings:
+    session.merge(SettingsRow(id=1, data=settings.model_dump()))
+    session.commit()
+    return settings
+
+
 def memories(session) -> list[Memory]:
     return list(session.scalars(select(Memory).order_by(Memory.id)))
 
@@ -188,9 +194,7 @@ def router(sessions) -> APIRouter:
     @api.put("/settings")
     def put_settings(body: Settings):
         with sessions() as session:
-            session.merge(SettingsRow(id=1, data=body.model_dump()))
-            session.commit()
-        return body
+            return save(session, body)
 
     @api.put("/keys")
     def put_keys(body: Keys):

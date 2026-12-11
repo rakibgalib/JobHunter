@@ -94,3 +94,43 @@ def test_without_a_key_the_assistant_says_so(tmp_path, monkeypatch):
     monkeypatch.setattr("app.profile.claude.available", lambda: False)
     client = TestClient(create_app(_sessions(tmp_path), with_scheduler=False))
     assert client.post("/api/assistant", json={"text": "hi"}).status_code == 503
+
+
+def test_settings_change_only_named_fields_and_report_each(tmp_path):
+    sessions = _sessions(tmp_path)
+    client = TestClient(create_app(sessions, with_scheduler=False))
+    client.put("/api/settings", json={"name": "Rakib", "target_countries": "Malaysia, Singapore"})
+    tools = Toolbox(sessions)
+
+    result = tools.run("update_settings", {"target_countries": "Malaysia, Singapore, Japan", "include_parttime": True, "name": "Rakib"})
+
+    saved = client.get("/api/settings").json()["settings"]
+    assert saved["target_countries"] == "Malaysia, Singapore, Japan" and saved["include_parttime"] is True
+    assert saved["name"] == "Rakib" and saved["briefing_time"] == "08:00"
+    assert tools.done == ["Target countries: Malaysia, Singapore → Malaysia, Singapore, Japan", "Part-time jobs: off → on"]
+    assert "Saved searches keep" in result["note"]
+    assert tools.run("get_settings", {})["target_countries"] == "Malaysia, Singapore, Japan"
+    assert tools.run("update_settings", {"name": "Rakib"}).startswith("nothing changed")
+
+
+def test_bad_settings_are_refused_and_keys_cannot_be_set(tmp_path):
+    import pytest
+    sessions = _sessions(tmp_path)
+    tools = Toolbox(sessions)
+    with pytest.raises(ValueError):
+        tools.run("update_settings", {"briefing_time": "7:30pm"})
+    with pytest.raises(ValueError):
+        tools.run("update_settings", {"target_roles": "x" * 301})
+    tools.run("update_settings", {"ANTHROPIC_API_KEY": "sk-ant-123", "home_country": "Bangladesh"})  # unknown field ignored
+    client = TestClient(create_app(sessions, with_scheduler=False))
+    body = client.get("/api/settings").json()
+    assert body["settings"]["home_country"] == "Bangladesh" and "ANTHROPIC_API_KEY" not in body["settings"]
+    assert tools.done == ["Home country: (empty) → Bangladesh"]
+
+
+def test_assistant_changes_a_setting_through_a_turn(tmp_path):
+    sessions = _sessions(tmp_path)
+    client = Fake(_use("update_settings", briefing_time="07:30"), _say("Done, 7:30 from tomorrow."))
+    turn = agent.take_turn(agent.Conversation(), "move my summary to 7:30", Toolbox(sessions), client)
+    assert not turn["error"] and turn["done"] == ["Morning summary time: 08:00 → 07:30"]
+    assert "update_settings" in {t["name"] for t in client.calls[0]["tools"]}
