@@ -6,7 +6,7 @@ from datetime import datetime
 import anthropic
 
 from .. import personal
-from ..profile import claude
+from ..profile import claude, gemini
 from .tools import Toolbox, definitions
 
 log = logging.getLogger(__name__)
@@ -45,10 +45,13 @@ def take_turn(conversation: Conversation, text: str, toolbox: Toolbox, client=No
     messages = [*conversation.messages, {"role": "user", "content": content}]
     error = reply = ""
     try:
-        client = client or claude.client(120.0)
-        if claude.openrouter():
+        if claude.google():
+            create, extra = gemini.generate, {"max_tokens": 16000, "timeout": 120.0}
+        elif claude.openrouter():
+            client = client or claude.client(120.0)
             create, extra = client.messages.create, {"max_tokens": 4000}
         else:
+            client = client or claude.client(120.0)
             create, extra = client.beta.messages.create, {
                 "max_tokens": 16000,
                 "output_config": {"effort": "low"},
@@ -84,6 +87,8 @@ def take_turn(conversation: Conversation, text: str, toolbox: Toolbox, client=No
             error = "That took too many steps. Try asking for less at once."
     except anthropic.AnthropicError as exc:
         error = claude.explain(exc)
+    except claude.AIError as exc:
+        error = str(exc)
 
     # tools that already ran stay done, so always report them
     turn = {"reply": reply, "error": error, "jobs": toolbox.jobs, "page": toolbox.page, "apply_to": toolbox.apply_to, "done": toolbox.done}

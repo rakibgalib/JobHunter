@@ -10,12 +10,12 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
 
 from . import config, notify
-from .profile import claude
+from .profile import claude, gemini
 from .db import Approval, Briefing, Email, Job, Memory, Search, SettingsRow, utcnow
 from .queries import columns, ranked_jobs, search_out
 
 log = logging.getLogger(__name__)
-KEYS = ("ANTHROPIC_API_KEY", "OPENROUTER_API_KEY", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "JOOBLE_KEYS",
+KEYS = ("ANTHROPIC_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "JOOBLE_KEYS",
         "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET")
 MAX_MEMORIES = 50
 
@@ -49,6 +49,7 @@ class Keys(BaseModel):
     """Leave a key out to keep it. Send "" to remove it."""
 
     ANTHROPIC_API_KEY: str | None = None
+    GEMINI_API_KEY: str | None = None  # Google AI Studio
     OPENROUTER_API_KEY: str | None = None
     TELEGRAM_BOT_TOKEN: str | None = None
     TELEGRAM_CHAT_ID: str | None = None
@@ -219,11 +220,15 @@ def router(sessions) -> APIRouter:
     @api.get("/models")
     def models():
         out = {"current": claude.model(), "direct": [{"id": i, "name": n} for i, n in claude.DIRECT_MODELS.items()],
-               "openrouter": [], "problem": ""}
-        try:
-            out["openrouter"] = claude.catalogue()
-        except claude.AIError as exc:
-            out["problem"] = str(exc)
+               "gemini": [], "openrouter": [], "problem": ""}
+        sources = {"openrouter": claude.catalogue}
+        if os.environ.get("GEMINI_API_KEY"):
+            sources["gemini"] = gemini.models
+        for name, fetch in sources.items():  # one failing list does not hide the other
+            try:
+                out[name] = fetch()
+            except claude.AIError as exc:
+                out["problem"] = f"{out['problem']} {exc}".strip()
         return out
 
     @api.put("/model")

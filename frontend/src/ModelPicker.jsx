@@ -12,7 +12,7 @@ export default function ModelPicker({ keys }) {
 
   useEffect(() => {
     api('/models').then((d) => { setList(d); setChoice(d.current) }).catch((e) => setError(e.message))
-  }, [keys.OPENROUTER_API_KEY])
+  }, [keys.OPENROUTER_API_KEY, keys.GEMINI_API_KEY])
 
   const save = async (event) => {
     event.preventDefault()
@@ -30,9 +30,11 @@ export default function ModelPicker({ keys }) {
   const words = filter.toLowerCase().split(/\s+/).filter(Boolean)
   // the chosen model stays listed whatever the filter says
   const shown = (models) => models.filter((m) => m.id === choice || words.every((w) => `${label(m)} ${m.id}`.toLowerCase().includes(w)))
-  const known = list && [...list.direct, ...list.openrouter]
+  const google = list?.gemini ?? [] // missing while a server from before Gemini is still running
+  const known = list && [...list.direct, ...google, ...list.openrouter]
   const chosen = known?.find((m) => m.id === choice)
   const viaRouter = choice.includes('/')
+  const viaGoogle = !viaRouter && choice.startsWith('gemini')
 
   return (
     <form className="panel" onSubmit={save}>
@@ -54,6 +56,9 @@ export default function ModelPicker({ keys }) {
                 <optgroup label="Claude, with your Claude key">
                   {shown(list.direct).map((m) => <option key={m.id} value={m.id}>{label(m)}</option>)}
                 </optgroup>
+                <optgroup label={`Gemini, with your Google key (${shown(google).length})`}>
+                  {shown(google).map((m) => <option key={m.id} value={m.id}>{label(m)}</option>)}
+                </optgroup>
                 <optgroup label={`OpenRouter (${shown(list.openrouter).length})`}>
                   {shown(list.openrouter).map((m) => <option key={m.id} value={m.id}>{label(m)}</option>)}
                 </optgroup>
@@ -61,6 +66,9 @@ export default function ModelPicker({ keys }) {
             </label>
           </div>
           {chosen?.tools === false && <p className="warning">This model cannot use tools, so JARVIS cannot search or change anything with it.</p>}
+          {!keys.GEMINI_API_KEY && <p className="muted">Save your Gemini API key above to list Google’s models here.</p>}
+          {viaGoogle && !keys.GEMINI_API_KEY && <p className="warning">Save your Gemini API key above before using this model.</p>}
+          {viaGoogle && <p className="muted">What you send goes to Google. On the free tier Google may use it to improve its products.</p>}
           {viaRouter && !keys.OPENROUTER_API_KEY && <p className="warning">Save your OpenRouter API key above before using this model.</p>}
           {viaRouter && <p className="muted">What you send goes to OpenRouter and the model’s maker. Some free models may keep it or train on it.</p>}
           <p><button type="submit" className="primary" disabled={choice === list.current}>Use this model</button></p>

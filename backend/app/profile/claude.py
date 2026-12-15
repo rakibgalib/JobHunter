@@ -1,4 +1,4 @@
-"""The AI model in use: Claude directly, or any model through OpenRouter."""
+"""The AI model in use: Claude or Gemini directly, or any model through OpenRouter."""
 import json
 import os
 from pathlib import Path
@@ -7,6 +7,8 @@ import anthropic
 import httpx
 
 from ..config import load_env
+from . import gemini
+from .errors import AIError
 from .models import ProfileData
 
 load_env()
@@ -28,8 +30,12 @@ def openrouter() -> bool:
     return "/" in model()  # OpenRouter ids look like maker/model
 
 
+def google() -> bool:
+    return not openrouter() and model().startswith("gemini")
+
+
 def provider() -> str:
-    return "OpenRouter" if openrouter() else "Claude"
+    return "OpenRouter" if openrouter() else "Gemini" if google() else "Claude"
 
 
 def client(timeout: float) -> anthropic.Anthropic:
@@ -71,13 +77,11 @@ roles: 3 to 6 job titles worth searching for, best fit first, each usable as a j
 For each give a one sentence reason based on the CV, and up to 4 skills commonly asked for that the CV does not show."""
 
 
-class AIError(RuntimeError):
-    """Message is safe to show to the user."""
-
-
 def available() -> bool:
     if openrouter():
         return bool(os.environ.get("OPENROUTER_API_KEY"))
+    if google():
+        return bool(os.environ.get("GEMINI_API_KEY"))
     return bool(
         os.environ.get("ANTHROPIC_API_KEY")
         or os.environ.get("ANTHROPIC_AUTH_TOKEN")
@@ -93,6 +97,12 @@ def ask(system: str, prompt: str, output_format, client=None):
     """One structured request to the model, with errors turned into readable messages."""
     if openrouter():
         return _ask_openrouter(system, prompt, output_format, client)
+    if google():
+        response = gemini.generate(model(), _json_only(system, output_format), [{"role": "user", "content": prompt}],
+                                   max_tokens=16000, timeout=180.0, json_only=True)
+        if response.stop_reason != "end_turn":
+            raise AIError(f"Gemini did not finish the request ({response.stop_reason}).")
+        return _read_json(response, output_format)
     try:
         client = client or anthropic.Anthropic(timeout=180.0)
         response = client.beta.messages.parse(
@@ -127,20 +137,28 @@ def explain(exc: Exception) -> str:
     return f"{who} could not process the request: {exc}"
 
 
-def _ask_openrouter(system: str, prompt: str, output_format, given=None):
-    """Not every model has structured output, so ask for JSON and check it."""
+def _json_only(system: str, output_format) -> str:
     schema = json.dumps(output_format.model_json_schema())
-    try:
-        response = (given or client(180.0)).messages.create(
-            model=model(),
-            max_tokens=8000,
-            system=f"{system}\n\nReply with one JSON object matching this schema and nothing else:\n{schema}",
-            messages=[{"role": "user", "content": prompt}],
-        )
-    except anthropic.AnthropicError as exc:
-        raise AIError(explain(exc)) from exc
+    return f"{system}\n\nReply with one JSON object matching this schema and nothing else:\n{schema}"
+
+
+def _read_json(response, output_format):
     text = "".join(b.text for b in response.content if b.type == "text")
     try:
         return output_format.model_validate_json(text[text.find("{"): text.rfind("}") + 1])
     except ValueError as exc:
         raise AIError(f"{model()} did not return a usable answer. Try another model on the Settings page.") from exc
+
+
+def _ask_openrouter(system: str, prompt: str, output_format, given=None):
+    """Not every model has structured output, so ask for JSON and check it."""
+    try:
+        response = (given or client(180.0)).messages.create(
+            model=model(),
+            max_tokens=8000,
+            system=_json_only(system, output_format),
+            messages=[{"role": "user", "content": prompt}],
+        )
+    except anthropic.AnthropicError as exc:
+        raise AIError(explain(exc)) from exc
+    return _read_json(response, output_format)

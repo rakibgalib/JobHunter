@@ -4,6 +4,7 @@ import ModelPicker from './ModelPicker.jsx'
 
 const KEYS = [
   ['ANTHROPIC_API_KEY', 'Claude API key'],
+  ['GEMINI_API_KEY', 'Gemini API key (Google AI Studio)'],
   ['OPENROUTER_API_KEY', 'OpenRouter API key'],
   ['TELEGRAM_BOT_TOKEN', 'Telegram bot token'],
   ['TELEGRAM_CHAT_ID', 'Telegram chat id'],

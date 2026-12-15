@@ -22,7 +22,7 @@ To start it automatically when you sign in to Windows (add `-Remove` to undo):
 
 ## First use
 
-1. **Settings:** your name, target countries and roles, summary time, your AI key (Claude or OpenRouter) and model.
+1. **Settings:** your name, target countries and roles, summary time, your AI key (Claude, Gemini or OpenRouter) and model.
 2. **Profile:** upload your CV, then add your application details and the CV file to attach.
 3. **Searches:** create a search and press **Run now**.
 4. **Command:** type a request, or hold **Space** and say it.
@@ -50,7 +50,7 @@ WhatsApp Business (incoming messages and approved replies), a "Jarvis" wake word
 
 Add keys on the Settings page. They are stored as plain text in `backend/.env`, which is not committed.
 
-The default model is `claude-opus-5-5`. On the Settings page you can pick another Claude model, or any OpenRouter model after saving an OpenRouter key. Models marked "(no tools)" can chat but cannot search or change anything.
+The default model is `claude-opus-5-5`. On the Settings page you can pick another Claude model, a Gemini model after saving a Google AI Studio key (from aistudio.google.com/apikey), or any OpenRouter model after saving an OpenRouter key. Models marked "(no tools)" can chat but cannot search or change anything.
 
 For Telegram:
 
@@ -73,7 +73,7 @@ The portal asks only to read mail and to send; it cannot delete or change your m
 
 Data stays in `backend/data/` on this computer, with these exceptions:
 
-- **The AI provider (Claude, or OpenRouter and the model's maker; may be billed, and some free models keep what you send):** your messages, remembered preferences, profile and the job adverts needed to answer. CV text is sent when you choose to read it with Claude, with emails, phone numbers and links removed.
+- **The AI provider (Claude, Google, or OpenRouter and the model's maker; may be billed, and free tiers and free models may keep what you send):** your messages, remembered preferences, profile and the job adverts needed to answer. CV text is sent when you choose to read it with Claude, with emails, phone numbers and links removed.
 - **Voice:** while you talk, the browser sends the audio to its maker's speech service.
 - **Telegram:** alerts and the summary, if you turn them on.
 - **Gmail:** mail is read from Google, and the text of each new email is sent to the AI provider to sort it and to draft replies you ask for.
