@@ -7,7 +7,7 @@ import httpx
 from .errors import AIError
 
 URL = "https://generativelanguage.googleapis.com/v1beta"
-NOT_FOR_CHAT = ("tts", "image", "audio", "live", "embedding", "robotics", "computer-use", "transcribe")
+NOT_FOR_CHAT = ("tts", "image", "audio", "live", "embedding", "robotics", "computer-use", "transcribe", "omni", "banana")
 
 
 def _call(method: str, path: str, timeout: float, **kwargs) -> dict:
