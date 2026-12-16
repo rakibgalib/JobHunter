@@ -113,12 +113,21 @@ def _tools_text(tools: list) -> str:
         f"- {t['name']}: {t['description']} Input schema: {json.dumps(t['input_schema'])}" for t in tools)
 
 
-def _json_from(text: str) -> dict:
+REMINDER = ("\n\n---\nThe conversation so far is above. Now write your next reply as the one JSON object described in the "
+            "instructions: {\"text\": ..., \"tool_calls\": [...]}. No XML, no code fences, nothing else.")
+
+
+def _json_from(text: str) -> dict | None:
+    """The reply object, or None when the model did not follow the format."""
     try:
         found = json.loads(text[text.find("{"): text.rfind("}") + 1])
     except ValueError:
-        return {"text": text.strip(), "tool_calls": []}  # plain words are still an answer
-    return found if isinstance(found, dict) else {"text": text.strip(), "tool_calls": []}
+        found = None
+    if isinstance(found, dict) and ("text" in found or "tool_calls" in found):
+        return found
+    if "<invoke" in text or "</invoke" in text or "<function_calls" in text:
+        return None  # it wrote tool-call markup instead; never show that to the user
+    return {"text": text.strip(), "tool_calls": []}  # plain words are still an answer
 
 
 def generate(model: str, system: str, messages: list, max_tokens: int, timeout: float,
@@ -129,19 +138,25 @@ def generate(model: str, system: str, messages: list, max_tokens: int, timeout: 
         full = system  # the caller already described the JSON it wants
     else:
         full = f"{system}\n\n{_tools_text(tools) if tools else ''}\n\n{PROTOCOL}"
-    done = _run(["-p", "--output-format", "json", "--model", alias, "--system-prompt", full, "--tools", "",
-                 "--no-session-persistence", "--setting-sources", "", "--disable-slash-commands", "--strict-mcp-config"],
-                _transcript(messages), timeout)
-    try:
-        body = json.loads(done.stdout)
-    except ValueError:
-        body = {}
-    if done.returncode != 0 or body.get("is_error"):
-        raise AIError(_explain(f"{body.get('result', '')} {done.stderr}"))
-    text = str(body.get("result", ""))
-    if json_only:
-        return SimpleNamespace(content=[SimpleNamespace(type="text", text=text)], stop_reason="end_turn")
-    answer = _json_from(text)
+    prompt = _transcript(messages) + ("" if json_only else REMINDER)
+    for attempt in range(2):  # one more try if the reply is not in the asked format
+        done = _run(["-p", "--output-format", "json", "--model", alias, "--system-prompt", full, "--tools", "",
+                     "--no-session-persistence", "--setting-sources", "", "--disable-slash-commands", "--strict-mcp-config"],
+                    prompt, timeout)
+        try:
+            body = json.loads(done.stdout)
+        except ValueError:
+            body = {}
+        if done.returncode != 0 or body.get("is_error"):
+            raise AIError(_explain(f"{body.get('result', '')} {done.stderr}"))
+        text = str(body.get("result", ""))
+        if json_only:
+            return SimpleNamespace(content=[SimpleNamespace(type="text", text=text)], stop_reason="end_turn")
+        answer = _json_from(text)
+        if answer is not None:
+            break
+    else:
+        raise AIError("Claude Code did not answer in the expected format. Try again.")
     content, number = [], len(messages)
     if str(answer.get("text") or "").strip():
         content.append(SimpleNamespace(type="text", text=str(answer["text"])))

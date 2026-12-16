@@ -60,3 +60,13 @@ def test_sign_in_endpoints(tmp_path, monkeypatch):
     monkeypatch.setattr(claudecode, "program", lambda: None)
     assert client.get("/api/claude-code").json()["installed"] is False
     assert client.post("/api/claude-code/sign-in").status_code == 400
+
+
+def test_tool_markup_is_retried_then_refused(monkeypatch):
+    replies = iter(['<invoke name="noop"></invoke>', '{"text": "Done.", "tool_calls": []}'])
+    monkeypatch.setattr(claudecode, "_run", lambda a, p, t: SimpleNamespace(returncode=0, stdout=json.dumps({"result": next(replies)}), stderr=""))
+    out = claudecode.generate("claude-code:sonnet", "s", [{"role": "user", "content": "x"}], 100, 10, tools=TOOLS)
+    assert out.content[0].text == "Done."
+    monkeypatch.setattr(claudecode, "_run", lambda a, p, t: SimpleNamespace(returncode=0, stdout=json.dumps({"result": "</invoke></invoke>"}), stderr=""))
+    with pytest.raises(AIError, match="expected format"):
+        claudecode.generate("claude-code:sonnet", "s", [{"role": "user", "content": "x"}], 100, 10, tools=TOOLS)
