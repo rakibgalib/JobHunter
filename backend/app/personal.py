@@ -10,12 +10,13 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
 
 from . import config, notify
-from .profile import claude, gemini
+from .profile import claude, claudecode, gemini
+from .profile.errors import AIError
 from .db import Approval, Briefing, Email, Job, Memory, Search, SettingsRow, utcnow
 from .queries import columns, ranked_jobs, search_out
 
 log = logging.getLogger(__name__)
-KEYS = ("ANTHROPIC_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "JOOBLE_KEYS",
+KEYS = ("GEMINI_API_KEY", "OPENROUTER_API_KEY", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "JOOBLE_KEYS",
         "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET")
 MAX_MEMORIES = 50
 
@@ -48,7 +49,6 @@ class MemoryIn(BaseModel):
 class Keys(BaseModel):
     """Leave a key out to keep it. Send "" to remove it."""
 
-    ANTHROPIC_API_KEY: str | None = None
     GEMINI_API_KEY: str | None = None  # Google AI Studio
     OPENROUTER_API_KEY: str | None = None
     TELEGRAM_BOT_TOKEN: str | None = None
@@ -230,6 +230,26 @@ def router(sessions) -> APIRouter:
             except claude.AIError as exc:
                 out["problem"] = f"{out['problem']} {exc}".strip()
         return out
+
+    @api.get("/claude-code")
+    def claude_code_status():
+        return claudecode.status(fresh=True)
+
+    @api.post("/claude-code/sign-in", status_code=202)
+    def claude_code_sign_in():
+        try:
+            claudecode.sign_in()  # opens the browser on this computer
+        except AIError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        return {"opened": True}
+
+    @api.post("/claude-code/sign-out")
+    def claude_code_sign_out():
+        try:
+            claudecode.sign_out()
+        except AIError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        return claudecode.status(fresh=True)
 
     @api.put("/model")
     def put_model(body: ModelChoice):

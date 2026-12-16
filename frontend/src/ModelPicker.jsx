@@ -53,7 +53,7 @@ export default function ModelPicker({ keys }) {
               Model
               <select value={choice} onChange={(e) => setChoice(e.target.value)}>
                 {!chosen && <option value={choice}>{choice}</option>}
-                <optgroup label="Claude, with your Claude key">
+                <optgroup label="Claude, with your Claude Code sign-in">
                   {shown(list.direct).map((m) => <option key={m.id} value={m.id}>{label(m)}</option>)}
                 </optgroup>
                 <optgroup label={`Gemini, with your Google key (${shown(google).length})`}>

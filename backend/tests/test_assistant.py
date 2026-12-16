@@ -25,6 +25,9 @@ class Fake:
         self.replies, self.calls = list(replies), []
         self.beta = SimpleNamespace(messages=SimpleNamespace(create=self.create))
 
+    def generate(self, model, system, messages, max_tokens, timeout, tools=None, json_only=False):
+        return self.create(model=model, system=system, messages=messages, tools=tools)
+
     def create(self, **request):
         self.calls.append({**request, "messages": list(request["messages"])})
         reply = self.replies.pop(0)

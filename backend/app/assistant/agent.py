@@ -6,7 +6,7 @@ from datetime import datetime
 import anthropic
 
 from .. import personal
-from ..profile import claude, gemini
+from ..profile import claude, claudecode, gemini
 from .tools import Toolbox, definitions
 
 log = logging.getLogger(__name__)
@@ -51,14 +51,7 @@ def take_turn(conversation: Conversation, text: str, toolbox: Toolbox, client=No
             client = client or claude.client(120.0)
             create, extra = client.messages.create, {"max_tokens": 4000}
         else:
-            client = client or claude.client(120.0)
-            create, extra = client.beta.messages.create, {
-                "max_tokens": 16000,
-                "output_config": {"effort": "low"},
-                "cache_control": {"type": "ephemeral"},
-                "betas": ["server-side-fallback-2026-07-01"],
-                "fallbacks": "default",
-            }
+            create, extra = (client or claudecode).generate, {"max_tokens": 16000, "timeout": 180.0}
         for _ in range(MAX_STEPS):
             response = create(model=claude.model(), system=SYSTEM, tools=definitions(), messages=messages, **extra)
             if response.stop_reason in ("refusal", "max_tokens"):

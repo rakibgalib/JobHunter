@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from './api.js'
+import ClaudeSignIn from './ClaudeSignIn.jsx'
 import ModelPicker from './ModelPicker.jsx'
 
 const KEYS = [
-  ['ANTHROPIC_API_KEY', 'Claude API key'],
   ['GEMINI_API_KEY', 'Gemini API key (Google AI Studio)'],
   ['OPENROUTER_API_KEY', 'OpenRouter API key'],
   ['TELEGRAM_BOT_TOKEN', 'Telegram bot token'],
@@ -145,6 +145,8 @@ export default function Settings() {
         </div>
         <p><button type="submit" className="primary" disabled={!Object.values(typed).some((v) => v.trim())}>Save keys</button></p>
       </form>
+
+      <ClaudeSignIn />
 
       <ModelPicker keys={keys} />
 

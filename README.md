@@ -50,7 +50,7 @@ WhatsApp Business (incoming messages and approved replies), a "Jarvis" wake word
 
 Add keys on the Settings page. They are stored as plain text in `backend/.env`, which is not committed.
 
-The default model is `claude-opus-5-5`. On the Settings page you can pick another Claude model, a Gemini model after saving a Google AI Studio key (from aistudio.google.com/apikey), or any OpenRouter model after saving an OpenRouter key. Models marked "(no tools)" can chat but cannot search or change anything.
+Claude needs no API key: the app runs the Claude Code program on this computer (`claude -p`, tools off) and uses its sign-in. Install Claude Code, then press "Sign in with Google or email" under Claude sign-in on the Settings page. The default model is `claude-code:sonnet`. On the Settings page you can pick another Claude model, a Gemini model after saving a Google AI Studio key (from aistudio.google.com/apikey), or any OpenRouter model after saving an OpenRouter key. Models marked "(no tools)" can chat but cannot search or change anything.
 
 For Telegram:
 

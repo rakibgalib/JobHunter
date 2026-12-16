@@ -35,11 +35,11 @@ def test_keys_are_saved_but_never_returned(tmp_path, monkeypatch):
     monkeypatch.setenv("TELEGRAM_CHAT_ID", "old")
     _, client = _setup(tmp_path)
 
-    response = client.put("/api/keys", json={"ANTHROPIC_API_KEY": "sk-secret", "TELEGRAM_CHAT_ID": ""})
-    assert response.json()["ANTHROPIC_API_KEY"] is True and response.json()["TELEGRAM_CHAT_ID"] is False
+    response = client.put("/api/keys", json={"GEMINI_API_KEY": "sk-secret", "TELEGRAM_CHAT_ID": ""})
+    assert response.json()["GEMINI_API_KEY"] is True and response.json()["TELEGRAM_CHAT_ID"] is False
     assert "sk-secret" not in response.text + client.get("/api/settings").text
-    assert env.read_text(encoding="utf-8") == "# mine\nPORTAL_AI_MODEL=x\nANTHROPIC_API_KEY=sk-secret\n"
-    assert client.put("/api/keys", json={"ANTHROPIC_API_KEY": "a\nPORTAL_DB_URL=x"}).status_code == 422
+    assert env.read_text(encoding="utf-8") == "# mine\nPORTAL_AI_MODEL=x\nGEMINI_API_KEY=sk-secret\n"
+    assert client.put("/api/keys", json={"GEMINI_API_KEY": "a\nPORTAL_DB_URL=x"}).status_code == 422
 
     assert client.put("/api/keys", json={"JOOBLE_KEYS": "MY:abc-1, sg:def_2"}).json()["JOOBLE_KEYS"] is True
     assert "JOOBLE_KEYS=my:abc-1,sg:def_2\n" in env.read_text(encoding="utf-8")

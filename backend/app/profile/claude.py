@@ -1,29 +1,24 @@
-"""The AI model in use: Claude or Gemini directly, or any model through OpenRouter."""
+"""The AI model in use: Claude through Claude Code, Gemini directly, or any model through OpenRouter."""
 import json
 import os
-from pathlib import Path
 
 import anthropic
 import httpx
 
 from ..config import load_env
-from . import gemini
+from . import claudecode, gemini
 from .errors import AIError
 from .models import ProfileData
 
 load_env()
-DEFAULT_MODEL = "claude-opus-5-5"
-DIRECT_MODELS = {
-    "claude-opus-5-5": "Claude Opus 5.5",
-    "claude-sonnet-5-5": "Claude Sonnet 5.5",
-    "claude-haiku-5-5": "Claude Haiku 5.5",
-    "claude-fable-5-2": "Claude Fable 5.2",
-}
+DEFAULT_MODEL = "claude-code:sonnet"
+DIRECT_MODELS = claudecode.MODELS  # Claude, through the Claude Code sign-in
 OPENROUTER = "https://openrouter.ai/api"
 
 
 def model() -> str:
-    return os.environ.get("PORTAL_AI_MODEL") or DEFAULT_MODEL
+    chosen = os.environ.get("PORTAL_AI_MODEL") or DEFAULT_MODEL
+    return DEFAULT_MODEL if chosen.startswith("claude-") else chosen  # an old direct-key Claude id
 
 
 def openrouter() -> bool:
@@ -34,13 +29,16 @@ def google() -> bool:
     return not openrouter() and model().startswith("gemini")
 
 
+def code() -> bool:
+    return model().startswith(claudecode.PREFIX)
+
+
 def provider() -> str:
-    return "OpenRouter" if openrouter() else "Gemini" if google() else "Claude"
+    return "OpenRouter" if openrouter() else "Gemini" if google() else "Claude Code"
 
 
 def client(timeout: float) -> anthropic.Anthropic:
-    if not openrouter():
-        return anthropic.Anthropic(timeout=timeout)
+    """OpenRouter speaks the Anthropic protocol; Claude and Gemini never use this."""
     # Omit() stops a saved Anthropic key from being sent to OpenRouter
     return anthropic.Anthropic(
         base_url=OPENROUTER,
@@ -82,11 +80,7 @@ def available() -> bool:
         return bool(os.environ.get("OPENROUTER_API_KEY"))
     if google():
         return bool(os.environ.get("GEMINI_API_KEY"))
-    return bool(
-        os.environ.get("ANTHROPIC_API_KEY")
-        or os.environ.get("ANTHROPIC_AUTH_TOKEN")
-        or (Path.home() / ".config" / "anthropic").is_dir()
-    )
+    return claudecode.signed_in()
 
 
 def parse(cv_text: str, client=None) -> ProfileData:
@@ -103,25 +97,11 @@ def ask(system: str, prompt: str, output_format, client=None):
         if response.stop_reason != "end_turn":
             raise AIError(f"Gemini did not finish the request ({response.stop_reason}).")
         return _read_json(response, output_format)
-    try:
-        client = client or anthropic.Anthropic(timeout=180.0)
-        response = client.beta.messages.parse(
-            model=model(),
-            max_tokens=16000,
-            system=system,
-            messages=[{"role": "user", "content": prompt}],
-            output_format=output_format,
-            output_config={"effort": "medium"},
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",
-        )
-    except (anthropic.AnthropicError, ValueError) as exc:  # missing credentials, invalid output
-        raise AIError(explain(exc)) from exc
-    if response.stop_reason == "refusal" or response.stop_reason == "max_tokens":
+    response = (client or claudecode).generate(model(), _json_only(system, output_format), [{"role": "user", "content": prompt}],
+                                               max_tokens=16000, timeout=180.0, json_only=True)
+    if response.stop_reason != "end_turn":
         raise AIError(f"Claude did not finish the request ({response.stop_reason}).")
-    if response.parsed_output is None:
-        raise AIError("Claude returned no result.")
-    return response.parsed_output
+    return _read_json(response, output_format)
 
 
 def explain(exc: Exception) -> str:

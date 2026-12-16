@@ -75,7 +75,7 @@ def test_ai_gets_redacted_text(client, monkeypatch):
 
 def test_claude_refusal_is_reported():
     response = SimpleNamespace(stop_reason="refusal", parsed_output=None)
-    fake = SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(parse=lambda **_: response)))
+    fake = SimpleNamespace(generate=lambda *_, **__: SimpleNamespace(content=[], stop_reason="refusal"))
     with pytest.raises(claude.AIError):
         claude.parse("text", client=fake)
 
