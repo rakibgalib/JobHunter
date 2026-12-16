@@ -32,6 +32,7 @@ export default function Assistant({ onBusy, onChange, voice, sendRef, onReady })
   const send = async (message) => {
     if (busy) {
       setText(message) // do not lose what was said while the last request is running
+      voice.finish()
       return
     }
     voice.hush()
@@ -43,7 +44,8 @@ export default function Assistant({ onBusy, onChange, voice, sendRef, onReady })
       const turn = await api('/assistant', 'POST', { text: message })
       setLog((l) => [...l, { role: 'assistant', ...turn }])
       setText('')
-      voice.speak([turn.reply, turn.error].filter(Boolean).join(' '))
+      // when nothing is read out, the conversation goes straight on to listening
+      if (!voice.speak([turn.reply, turn.error].filter(Boolean).join(' '))) voice.resume()
       if (turn.apply_to) {
         const job = await api(`/jobs/${turn.apply_to}`)
         setOpen({ ...job, score: null, applyNow: true })
@@ -51,6 +53,7 @@ export default function Assistant({ onBusy, onChange, voice, sendRef, onReady })
       if (turn.page && turn.page !== 'command') window.location.hash = `/${turn.page}`
     } catch (e) {
       setError(e.message)
+      voice.finish()
     } finally {
       setBusy(false)
       onBusy(false)
@@ -115,7 +118,7 @@ export default function Assistant({ onBusy, onChange, voice, sendRef, onReady })
 
       <div className="panel assistant">
         <div className="row">
-          <h2>Talk to JARVIS</h2>
+          <h2>Talk to F.R.I.D.A.Y.</h2>
           {log.length > 0 && <button onClick={clear} disabled={busy}>New conversation</button>}
         </div>
 
@@ -132,7 +135,7 @@ export default function Assistant({ onBusy, onChange, voice, sendRef, onReady })
           )}
             {log.map((entry, i) => (
               <div key={i} className={`bubble ${entry.role}`}>
-                <span className="sr-only">{entry.role === 'user' ? 'You: ' : 'JARVIS: '}</span>
+                <span className="sr-only">{entry.role === 'user' ? 'You: ' : 'F.R.I.D.A.Y.: '}</span>
                 {entry.role === 'user' ? <p>{entry.text}</p> : (
                   <>
                     {entry.reply && <p>{entry.reply}</p>}
@@ -159,7 +162,7 @@ export default function Assistant({ onBusy, onChange, voice, sendRef, onReady })
         {voice.problem && <p className="warning" role="alert">{voice.problem}</p>}
         {error && <p className="error" role="alert">{error}</p>}
         <form className="plain ask" onSubmit={submit}>
-          <input aria-label="Message to JARVIS" placeholder="Ask or tell me something" maxLength={4000} value={text} disabled={!info?.available} onChange={(e) => setText(e.target.value)} />
+          <input aria-label="Message to F.R.I.D.A.Y." placeholder="Ask or tell me something" maxLength={4000} value={text} disabled={!info?.available} onChange={(e) => setText(e.target.value)} />
           <button type="submit" className="primary" disabled={busy || !info?.available || !text.trim()}>Send</button>
         </form>
         {info?.available && !voice.supported && <p className="muted">Voice needs Edge or Chrome. Typing works here.</p>}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api } from './api.js'
 import ClaudeSignIn from './ClaudeSignIn.jsx'
 import ModelPicker from './ModelPicker.jsx'
+import VoicePicker from './VoicePicker.jsx'
 
 const KEYS = [
   ['GEMINI_API_KEY', 'Gemini API key (Google AI Studio)'],
@@ -149,6 +150,8 @@ export default function Settings() {
       <ClaudeSignIn />
 
       <ModelPicker keys={keys} />
+
+      <VoicePicker />
 
       <h2>What I remember</h2>
       {memories.length === 0 && <p className="muted">Nothing yet. Tell me a preference, such as “no on-site jobs”, or add one here.</p>}

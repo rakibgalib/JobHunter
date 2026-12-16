@@ -34,7 +34,7 @@ export default function WhatsApp() {
   return (
     <div className="panel box">
       <h2>WhatsApp reply</h2>
-      <p className="muted">Paste a message from WhatsApp and JARVIS drafts a reply. You send it yourself: nothing is read from or sent to WhatsApp by the portal.</p>
+      <p className="muted">Paste a message from WhatsApp and F.R.I.D.A.Y. drafts a reply. You send it yourself: nothing is read from or sent to WhatsApp by the portal.</p>
       <form className="plain actions" onSubmit={draft}>
         <label className="grow">
           Their message

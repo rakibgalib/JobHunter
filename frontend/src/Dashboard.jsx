@@ -5,7 +5,7 @@ import { Fit, JobDrawer, Reactor } from './ui.jsx'
 import { useVoice } from './voice.js'
 
 const STAGES = ['saved', 'applied', 'interview', 'offer']
-const STATE_TEXT = { idle: 'Hold Space or click to talk', listening: 'Listening…', thinking: 'Thinking…', speaking: 'Speaking. Press Esc to stop' }
+const STATE_TEXT = { idle: 'Press Space or click to talk', listening: 'Listening… press again to stop', thinking: 'Thinking…', speaking: 'Speaking. Press Esc to stop' }
 // Space keeps its usual job on these
 const USES_SPACE = 'input, textarea, select, button, a, [role=log], dialog'
 
@@ -33,35 +33,29 @@ export default function Dashboard() {
   const [summary, setSummary] = useState(null)
   const voice = useVoice(settings?.language)
   const send = useRef(null)
-  const { listen, stop, hush } = voice
+  const { converse, finish, hush } = voice
   const heard = useCallback((text) => send.current?.(text), [])
 
   useEffect(() => {
     if (!canTalk) return undefined
-    let holding = false
     const down = (event) => {
-      if (event.key === 'Escape') hush()
+      if (event.key === 'Escape') {
+        finish()
+        hush()
+      }
       if (event.code !== 'Space' || event.ctrlKey || event.altKey || event.metaKey || event.target.closest?.(USES_SPACE)) return
       event.preventDefault()
       if (event.repeat) return
-      holding = true
-      listen(heard, { hold: true })
+      if (voice.conversing) {
+        finish()
+        hush()
+      } else {
+        converse(heard)
+      }
     }
-    const release = () => {
-      if (!holding) return
-      holding = false
-      stop()
-    }
-    const up = (event) => event.code === 'Space' && release()
     window.addEventListener('keydown', down)
-    window.addEventListener('keyup', up)
-    window.addEventListener('blur', release) // the key-up never arrives if you switch window
-    return () => {
-      window.removeEventListener('keydown', down)
-      window.removeEventListener('keyup', up)
-      window.removeEventListener('blur', release)
-    }
-  }, [canTalk, listen, stop, hush, heard])
+    return () => window.removeEventListener('keydown', down)
+  }, [canTalk, converse, finish, hush, heard, voice.conversing])
   const [error, setError] = useState('')
 
   const load = useCallback(
@@ -81,7 +75,14 @@ export default function Dashboard() {
   const run = (id) => api(`/searches/${id}/run`, 'POST').then(load).catch((e) => setError(e.message))
   const busy = data?.searches.some((s) => s.running)
   const state = voice.listening ? 'listening' : thinking ? 'thinking' : voice.speaking ? 'speaking' : 'idle'
-  const talk = () => (voice.listening ? stop() : listen(heard))
+  const talk = () => {
+    if (voice.conversing) {
+      finish()
+      hush()
+    } else {
+      converse(heard)
+    }
+  }
 
   return (
     <section>
@@ -91,7 +92,7 @@ export default function Dashboard() {
       <div className="hero panel">
         <div className="core-column">
           {canTalk ? (
-            <button className="reactor-button" onClick={talk} aria-pressed={voice.listening} aria-label={voice.listening ? 'Stop listening' : 'Talk to JARVIS'}>
+            <button className="reactor-button" onClick={talk} aria-pressed={voice.conversing} aria-label={voice.conversing ? 'End the conversation' : 'Talk to F.R.I.D.A.Y.'}>
               <Reactor state={state} busy={busy} />
             </button>
           ) : <Reactor state={state} busy={busy} />}

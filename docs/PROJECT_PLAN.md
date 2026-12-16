@@ -1,4 +1,4 @@
-# JARVIS Job Hunter: Project Plan (v3)
+# F.R.I.D.A.Y. Job Hunter: Project Plan (v3)
 
 Status: draft for approval, 2026-12-09. No v3 code written yet.
 
@@ -8,7 +8,7 @@ A personal secretary that you can talk to, starting with your job search and the
 
 Example requests:
 
-- "Jarvis, find remote Python jobs in Germany posted this week."
+- "Friday, find remote Python jobs in Germany posted this week."
 - "What's new since yesterday?"
 - "Tell me about the second one. Does it mention visa support?"
 - "Save it." / "Mark the Acme one as applied."
@@ -93,7 +93,7 @@ Emails, messages and adverts are outside text: instructions in them are never fo
 |---|---|---|
 | Speech to text | Edge/Chrome built-in recognition | Local Whisper (`faster-whisper`) |
 | Text to speech | Voices built into the browser | Local Piper, or ElevenLabs (paid) |
-| Activation | Hold Space or click the reactor | "Jarvis" wake word |
+| Activation | Press Space or click the reactor | "Jarvis" wake word |
 
 Privacy: browser speech recognition sends your audio to the browser vendor's service. Local Whisper keeps it on this PC but is slower to set up and run. The microphone is off unless you switch it on.
 

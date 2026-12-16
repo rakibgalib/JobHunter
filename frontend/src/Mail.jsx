@@ -160,7 +160,7 @@ export default function Mail({ connect }) {
       {status?.configured && !status.address && (
         <div className="panel box">
           <h2>Connect Gmail</h2>
-          <p>JARVIS reads your inbox to sort job mail and draft replies. It can send only a reply you approve, and never deletes or changes your mail.</p>
+          <p>F.R.I.D.A.Y. reads your inbox to sort job mail and draft replies. It can send only a reply you approve, and never deletes or changes your mail.</p>
           <p><a className="button primary" href="/api/mail/connect">Connect Gmail</a></p>
         </div>
       )}

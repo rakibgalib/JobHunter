@@ -41,7 +41,7 @@ function App() {
   }, [])
   const { page, params } = route
   useEffect(() => {
-    document.title = `${PAGES[page]} · JARVIS`
+    document.title = `${PAGES[page]} · F.R.I.D.A.Y.`
   }, [page])
 
   return (

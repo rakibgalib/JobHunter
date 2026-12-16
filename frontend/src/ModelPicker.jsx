@@ -65,7 +65,7 @@ export default function ModelPicker({ keys }) {
               </select>
             </label>
           </div>
-          {chosen?.tools === false && <p className="warning">This model cannot use tools, so JARVIS cannot search or change anything with it.</p>}
+          {chosen?.tools === false && <p className="warning">This model cannot use tools, so F.R.I.D.A.Y. cannot search or change anything with it.</p>}
           {!keys.GEMINI_API_KEY && <p className="muted">Save your Gemini API key above to list Google’s models here.</p>}
           {viaGoogle && !keys.GEMINI_API_KEY && <p className="warning">Save your Gemini API key above before using this model.</p>}
           {viaGoogle && <p className="muted">What you send goes to Google. On the free tier Google may use it to improve its products.</p>}

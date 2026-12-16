@@ -1,4 +1,4 @@
-# JARVIS Job Hunter
+# F.R.I.D.A.Y. Job Hunter
 
 A personal job search assistant you can type or talk to, built on [JobSpy](https://github.com/speedyapply/JobSpy).
 It runs on your own computer. Full plan: [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md).
@@ -25,7 +25,7 @@ To start it automatically when you sign in to Windows (add `-Remove` to undo):
 1. **Settings:** your name, target countries and roles, summary time, your AI key (Claude, Gemini or OpenRouter) and model.
 2. **Profile:** upload your CV, then add your application details and the CV file to attach.
 3. **Searches:** create a search and press **Run now**.
-4. **Command:** type a request, or hold **Space** and say it.
+4. **Command:** type a request, or press **Space** (or click the glowing core) once and talk. It listens, answers aloud, listens again, and stops when you say nothing, press Space again or press Esc. Choose the voice and speed on the Settings page.
 
 ## What it does
 
@@ -39,12 +39,12 @@ To start it automatically when you sign in to Windows (add `-Remove` to undo):
 - **Tracker:** drag jobs between saved, applied, interview, offer and rejected, with CSV download.
 - **Companies:** remote-friendly companies from [remoteintech/remote-jobs](https://github.com/remoteintech/remote-jobs), and companies that help you relocate from [tech-jobs-with-relocation](https://github.com/AndrewStetsenko/tech-jobs-with-relocation), with openings where a supported board is found.
 - **Mail:** Gmail through Google's own sign-in. Mail from the last 7 days (not promotions or social) is fetched every 30 minutes and sorted into interview, recruiter, client and other, each with a short summary. An interview invitation moves the matching applied job to "interview". Replies are drafted, then wait under "Waiting for you", where you edit them; **nothing is sent until you press Send email**. Everything sent is listed on the Messages page, and "Pause everything outgoing" on the Settings page stops all sending.
-- **WhatsApp (personal):** paste a message on the Messages page, JARVIS drafts a reply, and "Open in WhatsApp" opens the chat with the text filled in for you to send. The portal never reads or sends WhatsApp messages itself.
+- **WhatsApp (personal):** paste a message on the Messages page, F.R.I.D.A.Y. drafts a reply, and "Open in WhatsApp" opens the chat with the text filled in for you to send. The portal never reads or sends WhatsApp messages itself.
 - **Freelance:** search links for Freelancer.com and Upwork. Listings are not collected, because Freelancer.com's [user agreement](https://www.freelancer.com/about/terms) does not allow it without written permission.
 
 ## Not built yet
 
-WhatsApp Business (incoming messages and approved replies), a "Jarvis" wake word, a hybrid work filter and multiple profiles.
+WhatsApp Business (incoming messages and approved replies), a "Friday" wake word, a hybrid work filter and multiple profiles.
 
 ## Keys and Telegram
 
