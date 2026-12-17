@@ -17,7 +17,7 @@ const LISTS = ['search_terms', 'include_keywords', 'exclude_keywords', 'exclude_
 
 const EMPTY = {
   name: '', interval_hours: 0, search_terms: '', sites: ['indeed', 'linkedin'], country: 'usa', location: '',
-  distance: 50, job_types: [], remote_only: false, hours_old: 72, results_wanted: 20, include_keywords: '',
+  distance: 50, job_types: ['parttime', 'contract'], remote_only: true, hours_old: 72, results_wanted: 20, include_keywords: '',
   exclude_keywords: '', exclude_companies: '', min_salary: '', salary_currency: 'USD', hide_no_salary: false,
   visa: 'any',
 }

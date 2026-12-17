@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from './api.js'
 import { Fit, JobDrawer } from './ui.jsx'
 
-const EXAMPLES = ['What’s new since yesterday?', 'Find remote Python jobs in Germany posted this week', 'Which saved jobs mention visa support?']
+const EXAMPLES = ['What’s new since yesterday?', 'Find remote part-time or freelance Python work posted this week', 'Which saved jobs mention visa support?']
 
 export default function Assistant({ onBusy, onChange, voice, sendRef, onReady }) {
   const [info, setInfo] = useState(null)

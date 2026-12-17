@@ -1,3 +1,4 @@
+import os
 import random
 import time
 
@@ -18,6 +19,17 @@ SINGLE_COUNTRY = {
 NEEDS_COUNTRY = {"indeed", "glassdoor", "seek"}
 # their search results carry no advert text, which the visa and keyword filters read
 NO_DESCRIPTION = {"linkedin", "glassdoor", "bdjobs", "naukri", "bayt", "seek", "hellowork"}
+
+
+# a site that answered 429 is left alone for this long; asking again only extends the block
+BLOCK_COOLDOWN = 3600
+_blocked: dict[str, float] = {}
+
+
+def _proxies() -> list[str] | None:
+    """JOBSPY_PROXIES: comma-separated, e.g. user:pass@host:port, rotated by JobSpy. Empty means none."""
+    found = [p.strip() for p in os.environ.get("JOBSPY_PROXIES", "").split(",") if p.strip()]
+    return found or None
 
 
 def _country(name: str) -> Country | None:
@@ -61,6 +73,11 @@ def search(f: Filters, scrape=scrape_jobs, pause=time.sleep, report=lambda site,
             rows += found
             messages += problems
             continue
+        left = _blocked.get(site, 0) - time.monotonic()
+        if left > 0:
+            messages.append(f"{site}: skipped, blocked it with 429; trying again in {int(left // 60) + 1} min")
+            report(site, "skipped")
+            continue
         allowed = SINGLE_COUNTRY.get(site)
         if (allowed and f.country.strip().lower() not in allowed) or (site in NEEDS_COUNTRY and country is None):
             messages.append(f"{site}: skipped, it does not cover {f.country}")
@@ -87,16 +104,20 @@ def search(f: Filters, scrape=scrape_jobs, pause=time.sleep, report=lambda site,
                         country_indeed=country or Country.USA,
                         # one extra request per job, so only when a filter needs the text
                         fetch_description=needs_text and site in NO_DESCRIPTION,
+                        proxies=_proxies(),
                         verbose=0,
                     )
                 except Exception as exc:  # scrapers raise many unrelated types
                     messages.append(f"{site}: {exc}")
+                    _note_block(site, str(exc))
                     failed = True
                     continue
                 warnings = [str(w) for w in _flatten(frame.attrs.get("warnings"))]
                 errors = [str(e) for e in _flatten(frame.attrs.get("errors"))]
                 messages += [f"{site}: {m}" for m in errors + warnings]
                 failed = bool(errors)  # back off from a site that is blocking
+                for m in errors:
+                    _note_block(site, str(m))
                 for row in frame.to_dict("records"):
                     # trust the site's own filter only when it did not say it ignored it
                     if f.remote_only and not any("is_remote" in w for w in warnings):
@@ -108,6 +129,11 @@ def search(f: Filters, scrape=scrape_jobs, pause=time.sleep, report=lambda site,
                 pause(random.uniform(2, 5))
         report(site, "failed" if failed else "done")
     return rows, list(dict.fromkeys(messages))
+
+
+def _note_block(site: str, text: str) -> None:
+    if "429" in text:
+        _blocked[site] = time.monotonic() + BLOCK_COOLDOWN
 
 
 def _flatten(value) -> list:

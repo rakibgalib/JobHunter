@@ -105,12 +105,12 @@ def test_settings_change_only_named_fields_and_report_each(tmp_path):
     client.put("/api/settings", json={"name": "Rakib", "target_countries": "Malaysia, Singapore"})
     tools = Toolbox(sessions)
 
-    result = tools.run("update_settings", {"target_countries": "Malaysia, Singapore, Japan", "include_parttime": True, "name": "Rakib"})
+    result = tools.run("update_settings", {"target_countries": "Malaysia, Singapore, Japan", "include_parttime": False, "name": "Rakib"})
 
     saved = client.get("/api/settings").json()["settings"]
-    assert saved["target_countries"] == "Malaysia, Singapore, Japan" and saved["include_parttime"] is True
+    assert saved["target_countries"] == "Malaysia, Singapore, Japan" and saved["include_parttime"] is False
     assert saved["name"] == "Rakib" and saved["briefing_time"] == "08:00"
-    assert tools.done == ["Target countries: Malaysia, Singapore → Malaysia, Singapore, Japan", "Part-time jobs: off → on"]
+    assert tools.done == ["Target countries: Malaysia, Singapore → Malaysia, Singapore, Japan", "Part-time jobs: on → off"]
     assert "Saved searches keep" in result["note"]
     assert tools.run("get_settings", {})["target_countries"] == "Malaysia, Singapore, Japan"
     assert tools.run("update_settings", {"name": "Rakib"}).startswith("nothing changed")

@@ -1,6 +1,6 @@
-# F.R.I.D.A.Y. Job Hunter
+# F.R.I.D.A.Y.
 
-A personal job search assistant you can type or talk to, built on [JobSpy](https://github.com/speedyapply/JobSpy).
+A personal assistant you can type or talk to. It handles your work and personal tasks, such as job search (built on [JobSpy](https://github.com/speedyapply/JobSpy)), email and messages.
 It runs on your own computer. Full plan: [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md).
 
 ## Run

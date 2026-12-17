@@ -1,10 +1,10 @@
-# F.R.I.D.A.Y. Job Hunter: Project Plan (v3)
+# F.R.I.D.A.Y.: Project Plan (v3)
 
 Status: draft for approval, 2026-12-09. No v3 code written yet.
 
 ## 1. Goal
 
-A personal secretary that you can talk to, starting with your job search and then your email and client messages. It finds jobs, tells you what is new and why it fits, and updates your tracker when you ask, inside an interface inspired by Iron Man's JARVIS.
+A personal assistant that you can talk to and that handles all of your work and personal tasks. Job search, email and client messages come first, and more areas will be added. For jobs, it finds them, tells you what is new and why it fits, and updates your tracker when you ask, inside an interface inspired by Iron Man's JARVIS.
 
 Example requests:
 

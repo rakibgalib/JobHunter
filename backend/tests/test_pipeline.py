@@ -101,18 +101,19 @@ def test_parttime_switch(job_type, search_types, include, expected):
     assert passes(job, filters(job_types=search_types), include_parttime=include) is expected
 
 
-def test_run_leaves_out_parttime_until_settings_include_it(tmp_path):
+def test_run_keeps_parttime_unless_settings_leave_it_out(tmp_path):
     sessions = make_session_factory(f"sqlite:///{tmp_path / 't.db'}")
     client = TestClient(create_app(sessions, with_scheduler=False))
     search_id = client.post("/api/searches", json={"name": "py", "filters": {"search_terms": ["python"]}}).json()["id"]
     fetch = lambda _f: ([row(), row(id="2", job_url="https://example.com/2", title="Tutor", job_type="parttime")], [])
 
     run_search(sessions, search_id, fetch)
-    assert client.get("/api/jobs").json()["total"] == 1
+    assert client.get("/api/jobs").json()["total"] == 2
 
     settings = client.get("/api/settings").json()["settings"]
-    assert client.put("/api/settings", json=settings | {"include_parttime": True}).status_code == 200
-    run_search(sessions, search_id, fetch)
+    assert client.put("/api/settings", json=settings | {"include_parttime": False}).status_code == 200
+    other = client.post("/api/searches", json={"name": "py2", "filters": {"search_terms": ["rust"]}}).json()["id"]
+    run_search(sessions, other, lambda _f: ([row(id="3", job_url="https://example.com/3", title="Tutor 2", job_type="parttime")], []))
     assert client.get("/api/jobs").json()["total"] == 2
 
 
@@ -204,6 +205,22 @@ def test_source_isolates_failures_and_skips_wrong_country():
     assert len(rows) == 1
     assert any("blocked" in m for m in messages)
     assert any(m.startswith("bdjobs: skipped") for m in messages)
+
+
+def test_site_that_answers_429_is_left_alone_and_proxies_are_passed(monkeypatch):
+    monkeypatch.setattr(jobspy_source, "_blocked", {})
+    monkeypatch.setenv("JOBSPY_PROXIES", "u:p@h1:80, h2:80")
+    seen = []
+
+    def scrape(site_name, **kw):
+        seen.append(kw["proxies"])
+        raise RuntimeError("response status code 429 (blocked: use a proxy)")
+
+    f = filters(sites=["linkedin"])
+    jobspy_source.search(f, scrape=scrape, pause=lambda _: None)
+    _, messages = jobspy_source.search(f, scrape=scrape, pause=lambda _: None)
+    assert seen == [["u:p@h1:80", "h2:80"]]  # the second search never asked
+    assert "skipped, blocked it with 429" in messages[0]
 
 
 def test_country_jobspy_does_not_know_still_searches_sites_that_cover_it():

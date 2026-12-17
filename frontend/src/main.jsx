@@ -47,7 +47,7 @@ function App() {
   return (
     <>
       <header>
-        <h1>J.A.R.V.I.S <span>job hunter</span></h1>
+        <h1>F.R.I.D.A.Y. <span>personal assistant</span></h1>
         <nav aria-label="Pages">
           {Object.entries(PAGES).map(([key, label]) => (
             <a key={key} href={`#/${key}`} aria-current={page === key ? 'page' : undefined}>

@@ -13,7 +13,7 @@ import urllib.request
 from ..schemas import Filters
 
 BASE = "https://relocate.me"
-AGENT = "Mozilla/5.0 (personal job search assistant)"
+AGENT = "Mozilla/5.0 (personal assistant)"
 MAX_PAGES = 5
 CARD = re.compile(r'<div class="job-card">(.*?)</li>', re.S)
 FACT = re.compile(r'<p class="job-card__fact">.*?</svg>\s*(.*?)\s*</p>', re.S)
