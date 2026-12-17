@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from .. import organizer, personal
+from .. import documents, organizer, personal, review
 from ..apply import api as applying
 from ..db import Approval, Email, Job, Memory, Search, utcnow
 from ..mail import service as mail
@@ -13,7 +13,7 @@ from ..pipeline.run import progress, run_search
 from ..queries import columns, job_out, load_profile, ranked_jobs, search_out
 from ..schemas import SearchIn, Status
 
-Page = Literal["command", "jobs", "tracker", "searches", "companies", "mail", "freelance", "tasks", "money", "profile", "settings"]
+Page = Literal["command", "jobs", "tracker", "searches", "companies", "mail", "freelance", "tasks", "money", "documents", "profile", "settings"]
 
 
 class NoInput(BaseModel):
@@ -128,6 +128,14 @@ class FindLeads(BaseModel):
 
 class MoneyMonth(BaseModel):
     month: str | None = Field(None, description="YYYY-MM; this month when empty")
+
+
+class DocQuery(BaseModel):
+    query: str = Field(min_length=2, max_length=200, description="Words likely to appear in the passage")
+
+
+class ReviewDays(BaseModel):
+    days: int = Field(7, ge=1, le=90, description="1 for today, 7 for the week")
 
 
 class InvoiceFor(BaseModel):
@@ -334,6 +342,13 @@ class Toolbox:
         except LookupError as exc:
             return str(exc)
 
+    def search_documents(self, session, a: DocQuery):
+        found = documents.search(session, a.query)
+        return found or "nothing in the user's documents matches; they may not have added that document"
+
+    def review(self, session, a: ReviewDays):
+        return review.build(session, a.days)
+
     def show_page(self, session, a: ShowPage):
         self.page = a.page
         return "shown"
@@ -364,6 +379,8 @@ TOOLS: dict[str, tuple[type[BaseModel], str]] = {
     "log_money": (organizer.EntryIn, "Record money the user earned (income) or spent (expense)."),
     "money_summary": (MoneyMonth, "Income, spending and net for a month, per currency."),
     "draft_invoice": (InvoiceFor, "A plain-text invoice for the income logged for a client this year. Nothing is sent."),
+    "search_documents": (DocQuery, "Search the documents the user added (contracts, receipts, notes). Returns passages; answer only from them and name the document."),
+    "review": (ReviewDays, "A look back over today (days=1) or the week: new jobs, tracker, mail, tasks, leads and money."),
     "show_page": (ShowPage, "Switch the screen to a page."),
     "prepare_application": (JobId, "Open an application draft when the user wants to apply for a job. It sends nothing."),
     "daily_summary": (NoInput, "Today's summary: new jobs, tracker, held items and search problems."),

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from './api.js'
+import Review from './Review.jsx'
 
 const when = (due) => (due ? due.replace('T', ' ') : 'no date')
 
@@ -60,6 +61,7 @@ export default function Tasks() {
           </li>
         ))}
       </ul>
+      <Review />
     </section>
   )
 }

@@ -231,6 +231,29 @@ class AppLock(Base):
     hash: Mapped[str]
 
 
+class Doc(Base):
+    """A document you gave the assistant to answer questions from."""
+    __tablename__ = "documents"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str]
+    text: Mapped[str]
+    added_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class TailoredCV(Base):
+    __tablename__ = "tailored_cvs"
+    job_id: Mapped[int] = mapped_column(ForeignKey("jobs.id", ondelete="CASCADE"), primary_key=True)
+    text: Mapped[str]
+    updated_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class Alerted(Base):
+    """Things already pushed to Telegram, so each is sent once."""
+    __tablename__ = "alerted"
+    kind: Mapped[str] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(primary_key=True)
+
+
 class ProfileRow(Base):
     __tablename__ = "profile"
     id: Mapped[int] = mapped_column(primary_key=True)  # always 1: single user

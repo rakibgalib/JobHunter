@@ -239,6 +239,18 @@ def money_summary(session, month: str | None = None) -> dict:
     return {"month": month, "by_currency": out}
 
 
+def money_summary_range(session, first_day: str) -> dict:
+    """Totals per currency from first_day (YYYY-MM-DD) onward."""
+    out: dict[str, dict] = {}
+    for kind, currency, total in session.execute(
+        select(Entry.kind, Entry.currency, func.sum(Entry.amount)).where(Entry.day >= first_day).group_by(Entry.kind, Entry.currency)
+    ):
+        out.setdefault(currency, {"income": 0.0, "expense": 0.0})[kind] = round(total, 2)
+    for totals in out.values():
+        totals["net"] = round(totals["income"] - totals["expense"], 2)
+    return out
+
+
 def invoice_text(session, client: str, currency: str = "USD") -> str:
     """A plain-text invoice for the income logged against a client this year."""
     year = today()[:4]
@@ -361,6 +373,12 @@ def router(sessions) -> APIRouter:
     def invoice(client: str, currency: str = "USD"):
         with sessions() as session:
             return {"text": guard(lambda: invoice_text(session, client, currency))}
+
+    @api.get("/review")
+    def review(days: int = 7):
+        from . import review as looking_back
+        with sessions() as session:
+            return {"text": looking_back.build(session, max(1, min(days, 90)))}
 
     @api.get("/backup")
     def backup():

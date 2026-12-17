@@ -56,12 +56,28 @@ export default function Apply({ jobId }) {
           <button
             disabled={Boolean(busy)}
             title="Sends your profile and this advert to the AI model. Its provider may bill you."
+            onClick={() => act('cv', () => api(`/applications/${jobId}/cv-write`, 'POST'), 'Tailored CV written. Check every line against your real CV.')}
+          >
+            {busy === 'cv' ? 'Tailoring…' : 'Tailor my CV'}
+          </button>
+        )}
+        {data.ai_available && (
+          <button
+            disabled={Boolean(busy)}
+            title="Sends your profile and this advert to the AI model. Its provider may bill you."
             onClick={() => (!letter.trim() || window.confirm('Replace the current letter?')) && act('write', () => api(`/applications/${jobId}/write`, 'POST'), 'Draft written. Read it before using it.')}
           >
             {busy === 'write' ? 'Writing…' : 'Draft with AI'}
           </button>
         )}
       </div>
+
+      {data.tailored_cv && (
+        <label>
+          Tailored CV (copy into your CV file)
+          <textarea readOnly rows={12} value={data.tailored_cv} />
+        </label>
+      )}
 
       {data.questions.length > 0 && (
         <>
