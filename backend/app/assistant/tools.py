@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from .. import personal
+from .. import organizer, personal
 from ..apply import api as applying
 from ..db import Approval, Email, Job, Memory, Search, utcnow
 from ..mail import service as mail
@@ -13,7 +13,7 @@ from ..pipeline.run import progress, run_search
 from ..queries import columns, job_out, load_profile, ranked_jobs, search_out
 from ..schemas import SearchIn, Status
 
-Page = Literal["command", "jobs", "tracker", "searches", "companies", "mail", "freelance", "profile", "settings"]
+Page = Literal["command", "jobs", "tracker", "searches", "companies", "mail", "freelance", "tasks", "money", "profile", "settings"]
 
 
 class NoInput(BaseModel):
@@ -104,6 +104,35 @@ class EmailId(BaseModel):
 class DraftReply(BaseModel):
     email_id: int
     instructions: str = Field("", max_length=1000, description="What the user wants the reply to say")
+
+
+class TaskId(BaseModel):
+    task_id: int
+
+
+class ChangeTask(organizer.TaskPatch):
+    task_id: int
+
+
+class LeadId(BaseModel):
+    lead_id: int
+
+
+class ChangeLead(organizer.LeadPatch):
+    lead_id: int
+
+
+class FindLeads(BaseModel):
+    stage: organizer.Stage | None = None
+
+
+class MoneyMonth(BaseModel):
+    month: str | None = Field(None, description="YYYY-MM; this month when empty")
+
+
+class InvoiceFor(BaseModel):
+    client: str
+    currency: str = "USD"
 
 
 def start_run(sessions, search_id: int) -> bool:
@@ -264,6 +293,47 @@ class Toolbox:
         self.done.append(f"Drafted a reply to “{email.subject}”, waiting for your approval")
         return {"draft": held.data["body"], "status": "NOT sent. Held in Approvals; the user reads, edits and approves it to send."}
 
+    def add_task(self, session, a: organizer.TaskIn):
+        task = organizer.add_task(session, a)
+        self.done.append(f"Task added: {task.title}" + (f" (due {task.due})" if task.due else ""))
+        return {"task_id": task.id}
+
+    def list_tasks(self, session, a: NoInput):
+        return [columns(t, skip=("created_at", "reminded", "done")) for t in organizer.list_tasks(session)]
+
+    def update_task(self, session, a: ChangeTask):
+        task = organizer.update_task(session, a.task_id, organizer.TaskPatch(**a.model_dump(exclude={"task_id"}, exclude_unset=True)))
+        self.done.append(f"Task “{task.title}”: " + ("done" if task.done else "updated"))
+        return "saved"
+
+    def add_lead(self, session, a: organizer.LeadIn):
+        lead = organizer.add_lead(session, a)
+        self.done.append(f"Freelance lead added: {lead.client}")
+        return {"lead_id": lead.id}
+
+    def list_leads(self, session, a: FindLeads):
+        late = {l.id for l in organizer.leads_to_follow_up(session)}
+        return [columns(l, skip=("updated_at",)) | {"follow_up_due": l.id in late} for l in organizer.list_leads(session, a.stage)]
+
+    def update_lead(self, session, a: ChangeLead):
+        lead = organizer.update_lead(session, a.lead_id, organizer.LeadPatch(**a.model_dump(exclude={"lead_id"}, exclude_unset=True)))
+        self.done.append(f"Lead {lead.client}: {lead.stage}")
+        return "saved"
+
+    def log_money(self, session, a: organizer.EntryIn):
+        entry = organizer.log_money(session, a)
+        self.done.append(f"Logged {entry.kind}: {entry.amount:,.2f} {entry.currency}" + (f" ({entry.who})" if entry.who else ""))
+        return {"entry_id": entry.id}
+
+    def money_summary(self, session, a: MoneyMonth):
+        return organizer.money_summary(session, a.month)
+
+    def draft_invoice(self, session, a: InvoiceFor):
+        try:
+            return organizer.invoice_text(session, a.client, a.currency)
+        except LookupError as exc:
+            return str(exc)
+
     def show_page(self, session, a: ShowPage):
         self.page = a.page
         return "shown"
@@ -285,6 +355,15 @@ TOOLS: dict[str, tuple[type[BaseModel], str]] = {
     "set_schedule": (SetSchedule, "Run a search automatically every N hours (24 for daily). A time of day cannot be chosen."),
     "delete_search": (SearchId, "Ask to delete a saved search. The user must approve it."),
     "hold_question": (Question, "Put a question in the Approvals queue when a task cannot continue without the user and they may answer later."),
+    "add_task": (organizer.TaskIn, "Add a to-do or reminder. Give due as the user's local date or time when they name one; work it out from today's date."),
+    "list_tasks": (NoInput, "Open tasks, soonest first."),
+    "update_task": (ChangeTask, "Change a task, or mark it done with done=true."),
+    "add_lead": (organizer.LeadIn, "Track a freelance client or project the user is pursuing."),
+    "list_leads": (FindLeads, "Freelance leads and their stage; follow_up_due means it is time to chase."),
+    "update_lead": (ChangeLead, "Move a lead to another stage or change its details."),
+    "log_money": (organizer.EntryIn, "Record money the user earned (income) or spent (expense)."),
+    "money_summary": (MoneyMonth, "Income, spending and net for a month, per currency."),
+    "draft_invoice": (InvoiceFor, "A plain-text invoice for the income logged for a client this year. Nothing is sent."),
     "show_page": (ShowPage, "Switch the screen to a page."),
     "prepare_application": (JobId, "Open an application draft when the user wants to apply for a job. It sends nothing."),
     "daily_summary": (NoInput, "Today's summary: new jobs, tracker, held items and search problems."),

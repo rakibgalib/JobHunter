@@ -183,6 +183,46 @@ class SentMail(Base):
     sent_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
+class Task(Base):
+    __tablename__ = "tasks"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str]
+    due: Mapped[str] = mapped_column(default="")  # local "YYYY-MM-DD" or "YYYY-MM-DDTHH:MM", "" for none
+    notes: Mapped[str] = mapped_column(default="")
+    done: Mapped[bool] = mapped_column(default=False)
+    reminded: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class Lead(Base):
+    """A freelance client or project, from first contact to payment."""
+    __tablename__ = "leads"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    client: Mapped[str]
+    title: Mapped[str] = mapped_column(default="")
+    platform: Mapped[str] = mapped_column(default="")
+    url: Mapped[str] = mapped_column(default="")
+    stage: Mapped[str] = mapped_column(default="lead")  # lead | proposal | won | paid | lost
+    value: Mapped[float | None]
+    currency: Mapped[str] = mapped_column(default="USD")
+    follow_up: Mapped[str] = mapped_column(default="")  # local "YYYY-MM-DD"
+    notes: Mapped[str] = mapped_column(default="")
+    updated_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class Entry(Base):
+    """One amount of money in or out."""
+    __tablename__ = "money_entries"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str]  # income | expense
+    amount: Mapped[float]
+    currency: Mapped[str] = mapped_column(default="USD")
+    who: Mapped[str] = mapped_column(default="")  # client or shop
+    note: Mapped[str] = mapped_column(default="")
+    day: Mapped[str]  # local "YYYY-MM-DD"
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
 class ProfileRow(Base):
     __tablename__ = "profile"
     id: Mapped[int] = mapped_column(primary_key=True)  # always 1: single user

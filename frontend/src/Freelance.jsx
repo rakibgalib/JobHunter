@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from './api.js'
+import Leads from './Leads.jsx'
 
 // Links only: these sites restrict collecting their listings, so the portal never fetches them.
 const SITES = [
@@ -45,6 +46,7 @@ export default function Freelance() {
           </li>
         ))}
       </ul>
+      <Leads />
     </section>
   )
 }

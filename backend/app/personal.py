@@ -9,7 +9,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
 
-from . import config, notify
+from . import config, notify, organizer
 from .profile import claude, claudecode, gemini
 from .profile.errors import AIError
 from .db import Approval, Briefing, Email, Job, Memory, Search, SettingsRow, utcnow
@@ -145,6 +145,7 @@ def compose(session) -> str:
     waiting = [f"{mail[c]} {label}" for c, label in (("interview", "about interviews"), ("recruiter", "from recruiters"), ("client", "from clients")) if mail.get(c)]
     if waiting:
         lines.append("New email: " + ", ".join(waiting) + ".")
+    lines += organizer.summary_lines(session)
     held = session.scalar(select(func.count()).select_from(Approval).where(Approval.status == "pending"))
     if held:
         lines.append(f"{held} thing{' is' if held == 1 else 's are'} waiting for your decision.")

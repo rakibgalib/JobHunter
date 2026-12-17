@@ -8,10 +8,12 @@ import Mail from './Mail.jsx'
 import Profile from './Profile.jsx'
 import Searches from './Searches.jsx'
 import Settings from './Settings.jsx'
+import Tasks from './Tasks.jsx'
+import Money from './Money.jsx'
 import Tracker from './Tracker.jsx'
 import './styles.css'
 
-const PAGES = { command: 'Command', jobs: 'Jobs', tracker: 'Tracker', searches: 'Searches', companies: 'Companies', mail: 'Messages', freelance: 'Freelance', profile: 'Profile', settings: 'Settings' }
+const PAGES = { command: 'Command', jobs: 'Jobs', tracker: 'Tracker', searches: 'Searches', companies: 'Companies', mail: 'Messages', freelance: 'Freelance', tasks: 'Tasks', money: 'Money', profile: 'Profile', settings: 'Settings' }
 
 // simple line icons, drawn here so no icon library is needed
 const ICONS = {
@@ -22,6 +24,8 @@ const ICONS = {
   companies: 'M5 21V4h9v17M14 10h5v11M3 21h18M8 8h3M8 12h3M8 16h3',
   mail: 'M3 6h18v12H3ZM3 6l9 7l9-7',
   freelance: 'M4 5h16v11H4ZM2 19h20',
+  tasks: 'M5 4h14v16H5ZM8 9l2 2l3-4M8 15h8',
+  money: 'M12 3v18M16 7c-1-1.5-7-2-7 1.5c0 4 8 2 8 6c0 3.5-6.5 3-8 1',
   profile: 'M12 4a4 4 0 1 0 0 8a4 4 0 0 0 0-8ZM4 21c1-5 15-5 16 0',
   settings: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',
 }
@@ -66,6 +70,8 @@ function App() {
         {page === 'companies' && <Companies />}
         {page === 'mail' && <Mail key={params.get('connect') ?? ''} connect={params.get('connect') ?? ''} />}
         {page === 'freelance' && <Freelance />}
+        {page === 'tasks' && <Tasks />}
+        {page === 'money' && <Money />}
         {page === 'profile' && <Profile />}
         {page === 'settings' && <Settings />}
       </main>

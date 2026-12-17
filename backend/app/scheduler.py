@@ -4,7 +4,7 @@ from datetime import timedelta
 
 from sqlalchemy import select
 
-from . import personal
+from . import organizer, personal
 from .companies import service as companies
 from .db import Company, Search, utcnow
 from .mail import service as mail
@@ -42,6 +42,7 @@ def start(session_factory, stop: threading.Event, every_seconds: int = 60) -> th
                 for slug in due_companies(session_factory):
                     companies.check(session_factory, slug)
                 mail.sync_due(session_factory)
+                organizer.remind_due(session_factory)
                 personal.deliver_due(session_factory)  # after the searches and mail, so it is up to date
             except Exception:
                 log.exception("scheduler pass failed")
