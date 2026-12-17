@@ -14,7 +14,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 
-from . import notify, organizer, personal, scheduler
+from . import lock, notify, organizer, personal, scheduler
 from .apply import api as apply_api
 from .assistant import api as assistant_api
 from .companies import api as companies_api
@@ -69,6 +69,8 @@ def create_app(session_factory=None, with_scheduler=True) -> FastAPI:
                 return JSONResponse({"detail": "cross-site request refused"}, status_code=403)
         return await call_next(request)
 
+    app.middleware("http")(lock.guard(sessions))  # added after the cross-site check, so it runs first
+    app.include_router(lock.router(sessions))
     app.include_router(profile_api.router(sessions))
     app.include_router(companies_api.router(sessions))
     app.include_router(assistant_api.router(sessions))

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from './api.js'
 
-const SITES = ['indeed', 'linkedin', 'glassdoor', 'zip_recruiter', 'bdjobs', 'naukri', 'bayt', 'seek', 'hellowork', 'jooble', 'relocate_me']
+const SITES = ['indeed', 'linkedin', 'glassdoor', 'zip_recruiter', 'bdjobs', 'naukri', 'bayt', 'seek', 'hellowork', 'jooble', 'relocate_me', 'remotive', 'remoteok']
 const SITE_NAMES = {
   indeed: 'Indeed', linkedin: 'LinkedIn', glassdoor: 'Glassdoor', zip_recruiter: 'ZipRecruiter', bdjobs: 'Bdjobs',
   naukri: 'Naukri', bayt: 'Bayt', seek: 'JobStreet / JobsDB / SEEK', hellowork: 'HelloWork', jooble: 'Jooble',
-  relocate_me: 'Relocate.me',
+  relocate_me: 'Relocate.me', remotive: 'Remotive (remote only)', remoteok: 'Remote OK (remote only)',
 }
 const VISA = [
   ['any', 'Show all jobs'],
@@ -16,7 +16,7 @@ const TYPES = ['fulltime', 'parttime', 'contract', 'internship', 'temporary']
 const LISTS = ['search_terms', 'include_keywords', 'exclude_keywords', 'exclude_companies']
 
 const EMPTY = {
-  name: '', interval_hours: 0, search_terms: '', sites: ['indeed', 'linkedin'], country: 'usa', location: '',
+  name: '', interval_hours: 0, search_terms: '', sites: ['remotive', 'remoteok', 'indeed'], country: 'usa', location: '',
   distance: 50, job_types: ['parttime', 'contract'], remote_only: true, hours_old: 72, results_wanted: 20, include_keywords: '',
   exclude_keywords: '', exclude_companies: '', min_salary: '', salary_currency: 'USD', hide_no_salary: false,
   visa: 'any',

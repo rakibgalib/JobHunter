@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 Site = Literal[
     "indeed", "linkedin", "glassdoor", "zip_recruiter", "bdjobs",
-    "naukri", "bayt", "seek", "hellowork", "jooble", "relocate_me",
+    "naukri", "bayt", "seek", "hellowork", "jooble", "relocate_me", "remotive", "remoteok",
 ]
 # any: no visa filter. open: drop jobs that rule out foreign hires.
 # sponsors: keep only jobs that say they arrange the work permit or visa.

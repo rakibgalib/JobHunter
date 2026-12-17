@@ -276,3 +276,23 @@ def test_blank_search_term_is_rejected(tmp_path):
     client = TestClient(create_app(make_session_factory(f"sqlite:///{tmp_path / 't.db'}"), False))
     response = client.post("/api/searches", json={"name": "x", "filters": {"search_terms": ["  "]}})
     assert response.status_code == 422
+
+
+def test_remote_boards_give_remote_rows_that_keep_their_source_and_link():
+    def get(url):
+        if "remotive" in url:
+            return {"jobs": [{"id": 5, "title": "Python Dev", "company_name": "Acme", "job_type": "freelance",
+                              "url": "https://remotive.com/j/5", "candidate_required_location": "Worldwide",
+                              "publication_date": "2026-12-15T10:00:00", "description": "<p>Hi</p>"}]}
+        return [{"legal": "terms"},
+                {"id": "9", "position": "Senior Python Engineer", "company": "Beta", "tags": ["python"],
+                 "url": "https://remoteok.com/9", "date": "2026-12-16T00:00:00+00:00", "salary_min": 80000, "salary_max": 100000},
+                {"id": "10", "position": "Chef", "company": "Gamma", "tags": [], "url": "https://remoteok.com/10"}]
+
+    rows, messages = jobspy_source.search(
+        filters(search_terms=["python"], sites=["remotive", "remoteok"]), pause=lambda _: None, fetch=get)
+    jobs = {r["site"]: normalize(r) for r in rows}
+    assert messages == [] and len(rows) == 2  # the chef does not match
+    assert jobs["remotive"]["job_type"] == "contract" and jobs["remotive"]["is_remote"]
+    assert jobs["remotive"]["url"] == "https://remotive.com/j/5" and jobs["remotive"]["date_posted"] == "2026-12-15"
+    assert jobs["remoteok"]["salary_min"] == 80000 and jobs["remoteok"]["site"] == "remoteok"

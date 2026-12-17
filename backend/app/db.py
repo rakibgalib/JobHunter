@@ -223,6 +223,14 @@ class Entry(Base):
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
+class AppLock(Base):
+    """The optional PIN that locks the portal: a salted scrypt hash, never the PIN."""
+    __tablename__ = "app_lock"
+    id: Mapped[int] = mapped_column(primary_key=True)  # always 1
+    salt: Mapped[str]
+    hash: Mapped[str]
+
+
 class ProfileRow(Base):
     __tablename__ = "profile"
     id: Mapped[int] = mapped_column(primary_key=True)  # always 1: single user

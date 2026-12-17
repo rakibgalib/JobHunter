@@ -6,7 +6,7 @@ from jobspy import scrape_jobs
 from jobspy.model import Country
 
 from ..schemas import Filters
-from . import jooble_source, relocate_source
+from . import jooble_source, relocate_source, remote_boards
 
 SINGLE_COUNTRY = {
     "zip_recruiter": {"usa", "canada"},
@@ -32,6 +32,9 @@ def _proxies() -> list[str] | None:
     return found or None
 
 
+OWN_SITES = ('jooble', 'relocate_me', 'remotive', 'remoteok')
+
+
 def _country(name: str) -> Country | None:
     try:
         return Country(name)
@@ -44,6 +47,8 @@ def _own(site: str, f: Filters, fetch, pause, report) -> tuple[list[dict], list[
     module, error = {
         "jooble": (jooble_source, jooble_source.JoobleError),
         "relocate_me": (relocate_source, relocate_source.RelocateError),
+        "remotive": (remote_boards.remotive, remote_boards.RemoteBoardError),
+        "remoteok": (remote_boards.remoteok, remote_boards.RemoteBoardError),
     }[site]
     rows: list[dict] = []
     report(site, "searching")
@@ -68,7 +73,7 @@ def search(f: Filters, scrape=scrape_jobs, pause=time.sleep, report=lambda site,
     for site in f.sites:
         report(site, "waiting")
     for site in f.sites:
-        if site in ("jooble", "relocate_me"):
+        if site in OWN_SITES:
             found, problems = _own(site, f, fetch, pause, report)
             rows += found
             messages += problems

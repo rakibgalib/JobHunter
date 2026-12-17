@@ -4,6 +4,7 @@ import Companies from './Companies.jsx'
 import Dashboard from './Dashboard.jsx'
 import Freelance from './Freelance.jsx'
 import Jobs from './Jobs.jsx'
+import { Gate } from './Lock.jsx'
 import Mail from './Mail.jsx'
 import Profile from './Profile.jsx'
 import Searches from './Searches.jsx'
@@ -81,6 +82,6 @@ function App() {
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    <Gate><App /></Gate>
   </StrictMode>,
 )
